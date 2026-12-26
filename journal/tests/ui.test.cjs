@@ -21,8 +21,8 @@ app.whenReady().then(()=>{
    }
    await wait('!!db')
    if(await js("matchMedia('(prefers-reduced-motion:no-preference)').matches")){
-    assert.equal(await js("tab(2);turning.shadowRoot.children[1].id"),'left')
-    assert.equal(await js("tab(0);turning.shadowRoot.children[1].id"),'right')
+    assert.equal(await js("tab(2);turning.shadowRoot.firstElementChild.children[1].id"),'left')
+    assert.equal(await js("tab(0);turning.shadowRoot.firstElementChild.children[1].id"),'right')
     assert.equal(await js("document.querySelectorAll('.leaf-layer').length"),1)
     await wait("!turning")
    }
@@ -55,11 +55,11 @@ app.whenReady().then(()=>{
    await js("go('2026-12-21')")
    assert.equal(await goalCount(),1)
    assert.equal(await js("document.querySelector('.weekly-goals .entry p').textContent"),'قدیمی')
-   await js("tab(8);document.querySelectorAll('.themes button')[2].click()")
+   await js("tab(8);document.querySelectorAll('.themes button')[3].click()")
    await wait('theme===2')
    await js("setting('season','autumn')")
    await wait("pref.season==='autumn'")
-   await js("document.querySelectorAll('.themes button')[3].click()")
+   await js("document.querySelectorAll('.themes button')[4].click()")
    await wait("theme===3 && ornament(0)==='maple'")
    await js("setting('palette',2)")
    await wait('theme===2')

@@ -126,3 +126,8 @@ body[data-palette="6"]{background:radial-gradient(120% 90% at 50% 30%,#3a2329 0%
  [data-palette="6"] .ledger{padding-inline:10px}
  .chip{font-size:.74em}
 }
+
+/* Empty states: the cut-paper piece sits centred above the message, not on the divider. */
+[data-palette="6"] .focus>.collage-art:first-child:not(.c-polaroid){position:static;width:104px;transform:rotate(-4deg);margin:4px auto 6px;inset:auto}
+/* Range sliders in the notebook's own ink instead of the browser blue. */
+[data-palette="6"] input[type=range]{accent-color:#7b2443}

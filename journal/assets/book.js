@@ -1,5 +1,10 @@
 const pages=['هفته','روز','ماه','عادت‌ها','زبان','مسیر شغلی','یادداشت','مرور هفته','آراستن','تنظیمات','کارهای مشترک','لیست کارها','گزارش‌ها','ویژن','کتاب‌ها','نامه‌ها']
 const en=['Weekly Planner','Daily Diary','Month','Habits','Languages','Career','Notes','Reflection','Studio','Settings','Shared','Task list','Reports','Vision','Books','Letters']
+// Page numbers stay fixed (data, tests and links use them); this is the order of the tabs,
+// front to back like a real notebook: planning, growth, writing, shared lists, then the
+// studio and settings at the very end.
+const pageOrder=[0,1,2,3,13,14,4,5,6,15,7,12,10,11,8,9]
+const rank=p=>pageOrder.indexOf(p)
 const jp=['週間','日記','月間','習慣','語学','仕事','メモ','振り返り','飾り','設定','共有','タスク','レポート','ビジョン','読書','手紙']
 const palettes=[
  ['ماندالای بوهمی','FFFDFA F5D7D6 CC8498 73A99B 51465D','9986B4'],
@@ -77,7 +82,8 @@ const first=s=>shift(s,-((idx(s)-Number(pref.first||0)+7)%7))
 const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 let page=0,start,week,theme=0,monthStart,monthEnd,section=0,accent=0
 const R=$('right'),L=$('left')
-const hero=(s,sub,n=page===2?4:0)=>'<div class=hero>'+art(ornament(n===7?3:n===8?0:n>4?0:n))+'<span class=script>'+caption(sub)+'</span><h1>'+s+'</h1></div>'
+const collageHeroes={0:'peony',1:'polaroid',2:'hydrangea',3:'ranunculus',4:'tulip',5:'butterfly',6:'daisy',7:'anemone',9:'peony',10:'bouquet',11:'daisy',12:'polaroid'}
+const hero=(s,sub,n=page===2?4:0)=>'<div class=hero>'+art(theme===6&&collageHeroes[page]?'c:'+collageHeroes[page]:ornament(n===7?3:n===8?0:n>4?0:n))+'<span class=script>'+caption(sub)+'</span><h1>'+s+'</h1></div>'
 function tick(){
  $('clock').textContent=new Date().toLocaleTimeString(locale(),{timeZone:pref.zone==='local'?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hour12:pref.clock==='12'})+(pref.zone==='local'?'':' · JST')
 }
@@ -200,10 +206,10 @@ function flipSpread(from,to,front,under){
 function go(s,p=page){
  const changed=p!==page||s!==selected
  const flip=changed&&!(page===2&&p===2)&&document.querySelector('link[rel=stylesheet]')?.sheet&&pref.motion!=='off'&&matchMedia('(min-width:821px) and (prefers-reduced-motion:no-preference)').matches
- const [from,to]=(p===page?s>selected:p>page)?[L,R]:[R,L]
+ const [from,to]=(p===page?s>selected:rank(p)>rank(page))?[L,R]:[R,L]
  const front=flip&&from.cloneNode(true),under=flip&&to.cloneNode(true)
  selected=s;page=p;render()
- $('tabs').children[page]?.scrollIntoView({block:'nearest',inline:'nearest'})
+ $('tabs').children[rank(page)]?.scrollIntoView({block:'nearest',inline:'nearest'})
  if(flip){
   try{flipSpread(from,to,front,under)}catch(error){stopTurn();console.warn('Page turn unavailable',error)}
  }
@@ -466,8 +472,8 @@ function select(k,title,values,defaultValue){
 }
 function settings(){
  const latin={4:'Caveat',5:'Patrick Hand'},faFonts={0:tr('گنجنامه'),1:tr('عارف رقعه'),2:tr('وزیرمتن'),3:tr('نستعلیق'),8:tr('دیجی پاییز ۲'),9:tr('دیجی نگاره'),10:tr('دیجی راوی')}
- R.innerHTML=hero(tr('خط و کاغذ'),'Handwriting',8)+'<div class=options>'+select('heading',tr('عنوان فارسی'),faFonts,9)+select('font',tr('متن فارسی'),faFonts,10)+select('script',tr('عنوان انگلیسی'),latin,4)+select('latin',tr('متن انگلیسی'),latin,5)+select('japanese',tr('ژاپنی'),{6:'Klee One',7:'Yomogi'},6)+select('ornament',tr('خط تزئینی'),latin,4)+select('size',tr('اندازه'),{16:16,18:18,20:20,22:22},18)+select('leading',tr('فاصلهٔ سطرها'),{'1.5':1.5,'1.65':1.65,'1.9':1.9},1.65)+'</div><div class=note><h2>'+tr('دفتر خاطرات من')+'</h2><p>'+tr('یادگیری ۵ کانجی جدید و تمرین')+' Shadowing</p><p dir=ltr lang=en>Weekly Reflection · Vue 3 + TypeScript</p><p dir=ltr lang=ja>日本語の勉強。きょうは にほんごを べんきょうしました。</p></div>'
- L.innerHTML='<h2>'+tr('نمایش و زمان')+'</h2>'+rule+'<div class=options>'+select('motion',tr('حرکت'),{off:tr('خاموش'),subtle:tr('ملایم'),standard:tr('معمولی'),enhanced:tr('پررنگ')},'standard')+select('mode',tr('تزئینات'),{full:tr('تزئینی'),balanced:tr('متعادل'),minimal:tr('خلوت')},'balanced')+select('language',tr('زبان برنامه'),{fa:'فارسی',en:'English',...(pref.language==='ja'?{ja:'日本語 (tabs & dates)'}:{})},'fa')+select('direction',tr('چیدمان'),{auto:tr('همراه زبان'),rtl:tr('راست به چپ'),ltr:tr('چپ به راست')},'auto')+select('calendar',tr('تقویم'),{gregory:tr('میلادی'),persian:tr('شمسی')},'gregory')+select('first',tr('شروع هفته'),{0:tr('دوشنبه'),5:tr('شنبه'),6:tr('یکشنبه')},0)+select('digits',tr('اعداد'),{auto:tr('همراه زبان'),fa:tr('فارسی'),latin:isEnglish()?'Latin':'لاتین'},'auto')+select('format',tr('تاریخ'),{long:tr('نام ماه'),numeric:tr('عددی')},'long')+select('timePicker',tr('انتخاب ساعت'),clockModes(),'grid')+select('clock',tr('ساعت'),{24:tr('۲۴ ساعته'),12:tr('۱۲ ساعته')},24)+select('zone',tr('ساعت بالای صفحه'),{tokyo:'Tokyo',local:tr('دستگاه')},'tokyo')+'</div><small>'+tr('برنامه و تاریخ کارها به وقت توکیو است')+'. '+tr('شروع هفته در ابزار')+' Codex '+tr('دوشنبه می‌ماند')+'.</small>'+rule+'<label>'+tr('نام دفتر')+'<input maxlength=36 dir=auto value="'+esc(pref.title||tr('دفتر من'))+'" onchange="if(this.value.trim())setting(\'title\',this.value)"></label>'
+ R.innerHTML=hero(tr('خط و کاغذ'),'Handwriting',8)+'<div class=options>'+select('heading',tr('عنوان فارسی'),faFonts,9)+select('font',tr('متن فارسی'),faFonts,10)+select('script',tr('عنوان انگلیسی'),latin,4)+select('latin',tr('متن انگلیسی'),latin,5)+select('japanese',tr('ژاپنی'),{6:'Klee One',7:'Yomogi'},6)+select('ornament',tr('خط تزئینی'),latin,4)+select('size',tr('اندازه'),{16:16,18:18,20:20,22:22},18)+select('leading',tr('فاصلهٔ سطرها'),{'1.5':1.5,'1.65':1.65,'1.9':1.9},1.65)+'</div><div class=note><h2>'+tr('دفتر خاطرات من')+'</h2><p>'+tr('یادگیری ۵ کانجی جدید و تمرین')+' Shadowing</p><p dir=ltr lang=en>Weekly Reflection · slow mornings, steady steps</p><p dir=ltr lang=ja>日本語の勉強。きょうは にほんごを べんきょうしました。</p></div>'
+ L.innerHTML='<h2>'+tr('نمایش و زمان')+'</h2>'+rule+'<div class=options>'+select('motion',tr('حرکت'),{off:tr('خاموش'),subtle:tr('ملایم'),standard:tr('معمولی'),enhanced:tr('پررنگ')},'standard')+select('mode',tr('تزئینات'),{full:tr('تزئینی'),balanced:tr('متعادل'),minimal:tr('خلوت')},'balanced')+select('language',tr('زبان برنامه'),{fa:'فارسی',en:'English',...(pref.language==='ja'?{ja:'日本語 (tabs & dates)'}:{})},'fa')+select('direction',tr('چیدمان'),{auto:tr('همراه زبان'),rtl:tr('راست به چپ'),ltr:tr('چپ به راست')},'auto')+select('calendar',tr('تقویم'),{gregory:tr('میلادی'),persian:tr('شمسی')},'gregory')+select('first',tr('شروع هفته'),{0:tr('دوشنبه'),5:tr('شنبه'),6:tr('یکشنبه')},0)+select('digits',tr('اعداد'),{auto:tr('همراه زبان'),fa:tr('فارسی'),latin:isEnglish()?'Latin':'لاتین'},'auto')+select('format',tr('تاریخ'),{long:tr('نام ماه'),numeric:tr('عددی')},'long')+select('timePicker',tr('انتخاب ساعت'),clockModes(),'grid')+select('clock',tr('ساعت'),{24:tr('۲۴ ساعته'),12:tr('۱۲ ساعته')},24)+select('zone',tr('ساعت بالای صفحه'),{tokyo:'Tokyo',local:tr('دستگاه')},'tokyo')+'</div><small>'+tr('برنامه و تاریخ کارها به وقت توکیو است')+'.</small>'+rule+'<label>'+tr('نام دفتر')+'<input maxlength=36 dir=auto value="'+esc(pref.title||tr('دفتر من'))+'" onchange="if(this.value.trim())setting(\'title\',this.value)"></label>'
 }
 function previewTheme(name,i){
  const vars=palettes[i][1].split(' ').map((c,k)=>'--'+['paper','sand','rose','green','ink'][k]+':#'+c).join(';')
@@ -479,7 +485,7 @@ const extras='wisteria vial hydrangea luna diary lilac fern peony eucalyptus fuj
 const stickerArt=id=>extras[id-9]??id
 function studio(){
  const themes=palettes.map(p=>tr(p[0]))
- R.innerHTML='<h1>'+tr('آراستن دفتر')+'</h1><p class=script>'+caption('Paper & petals')+'</p><div class=themes>'+themes.map(previewTheme).join('')+'</div>'+rule+'<div class=options>'+select('cover',tr('جلد'),{...themes,auto:tr('هماهنگ با تم')},'auto')+select('paper',tr('کاغذ'),{...[tr('نقطه‌ای'),tr('خط‌دار'),tr('شطرنجی'),tr('ساده')],auto:tr('هماهنگ با تم')},'auto')+select('pattern',tr('ماندالا'),{...themes,auto:tr('هماهنگ با تم')},'auto')+select('season',tr('فصل آبرنگ ژاپنی'),{spring:tr('بهار'),summer:tr('تابستان'),autumn:tr('پاییز'),winter:tr('زمستان')},'spring')+select('scale',tr('اندازه'),{230:tr('کوچک'),322:tr('متوسط'),420:tr('بزرگ')},322)+select('opacity',tr('وضوح'),{35:tr('۳۵٪'),65:tr('۶۵٪'),100:tr('۱۰۰٪')},100)+'</div>'
+ R.innerHTML='<h1>'+tr('آراستن دفتر')+'</h1><p class=script>'+caption('Paper & petals')+'</p><div class=themes>'+[6,0,1,2,3,4,5].map(i=>previewTheme(themes[i],i)).join('')+'</div>'+rule+'<div class=options>'+select('cover',tr('جلد'),{...themes,auto:tr('هماهنگ با تم')},'auto')+select('paper',tr('کاغذ'),{...[tr('نقطه‌ای'),tr('خط‌دار'),tr('شطرنجی'),tr('ساده')],auto:tr('هماهنگ با تم')},'auto')+select('pattern',tr('ماندالا'),{...themes,auto:tr('هماهنگ با تم')},'auto')+select('season',tr('فصل آبرنگ ژاپنی'),{spring:tr('بهار'),summer:tr('تابستان'),autumn:tr('پاییز'),winter:tr('زمستان')},'spring')+select('scale',tr('اندازه'),{230:tr('کوچک'),322:tr('متوسط'),420:tr('بزرگ')},322)+select('opacity',tr('وضوح'),{35:tr('۳۵٪'),65:tr('۶۵٪'),100:tr('۱۰۰٪')},100)+'</div>'
  const item=pref['page-'+start]||{}
   R.innerHTML+=rule+'<h3>'+tr('ترکیب‌های من')+'</h3>'+range(3,i=>'<div class=row><span>'+fa(i+1)+'</span>'+btn(tr('ذخیره'), "setting('preset"+(i+1)+"','save')")+(pref['preset'+(i+1)]?btn(tr('اعمال'),"action('restore-preset',['"+(i+1)+"'])"):'')+'</div>')
  L.innerHTML='<h2>'+tr('برچسب این هفته')+'</h2>'+pager()+'<div class=stickers>'+Array.from({length:9},(_,i)=>i).concat(extras.flatMap((name,i)=>editions[theme].includes(name)||theme===1&&name==='vial'||theme===3&&name==='maple'?[i+9]:[])).map(i=>btn(art(stickerArt(i),53),'sticker('+i+')')).join('')+'</div><div class=focus id=stage>'+mandala(all)+stickerHTML(item)+'</div><div class=options>'+[['x',tr('افقی'),0,85,0],['y',tr('عمودی'),0,80,60],['size',tr('اندازه'),30,145,80],['rotate',tr('چرخش'),-180,180,0]].map(([name,label,min,max,v])=>'<label>'+label+'<input type=range min="'+min+'" max="'+max+'" value="'+Number(item[name]??v)+'" oninput="adjust(this,\''+name+'\')" onchange="sticker(null,\''+name+'\',this.value)"></label>').join('')+'</div>'+btn(tr('حذف برچسب'),'sticker(-1)')
@@ -514,9 +520,9 @@ function render(){
  const focus=document.activeElement
  const k=focus.closest?.('.task')?.dataset.id
  paper();start=first(selected);week=Array.from({length:7},(_,i)=>shift(start,i));all=week.flatMap(tasks)
- $('tabs').innerHTML=(pref.language==='ja'?jp:pages.map(tr)).map((p,i)=>btn(p,'tab('+i+')',i===page?'on':'')).join('')
+ $('tabs').innerHTML=pageOrder.map(i=>btn(pref.language==='ja'?jp[i]:tr(pages[i]),'tab('+i+')',i===page?'on':'')).join('')
  $('binding').innerHTML='<i></i>'.repeat(12)
- R.dataset.footer=fmt(selected,{year:'numeric'})+'   ·   '+tr(pages[page]);L.dataset.footer='Personal Planner'
+ R.dataset.footer=fmt(selected,{year:'numeric'})+'   ·   '+tr(pages[page]);L.dataset.footer=theme===6?'Planner Journal':'Personal Planner'
  if(page<=1)daily();else other()
  if(page===0||page===1){
   const moved=db.moves||[]

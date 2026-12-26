@@ -7,7 +7,7 @@ function phoneTabs(){
  '<button id=allPages aria-haspopup=dialog aria-label="'+uiText('همهٔ صفحه‌ها','All pages')+'"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'+[1,11].map(x=>[1,11].map(y=>'<rect x="'+x+'" y="'+y+'" width="7" height="7" rx="2"/>').join('')).join('')+'</svg></button>'
  tabs.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>tab(+b.dataset.page))
  $('allPages').onclick=()=>{
-  modal.innerHTML='<h2>'+uiText('همهٔ صفحه‌ها','All pages')+'</h2><div class=page-menu>'+pages.map((_,i)=>'<button data-jump="'+i+'" aria-pressed="'+(i===page)+'">'+pageTitle(i)+'</button>').join('')+'</div>'
+  modal.innerHTML='<h2>'+uiText('همهٔ صفحه‌ها','All pages')+'</h2><div class=page-menu>'+pageOrder.map(i=>'<button data-jump="'+i+'" aria-pressed="'+(i===page)+'">'+pageTitle(i)+'</button>').join('')+'</div>'
   modal.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{modal.close();tab(+b.dataset.jump)})
   openJournal()
  }

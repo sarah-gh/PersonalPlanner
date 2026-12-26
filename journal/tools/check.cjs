@@ -29,6 +29,7 @@ app.whenReady().then(async()=>{
   act('letter',['add','',back(7),'یادت باشد که آرام قدم برداری.',back(-21)])
   const h1=act('habit',['آب کافی',back(20)]),habitIds=()=>Object.keys(store.data.habits)
   act('habit',['کشش صبحگاهی',back(20)])
+  const pageOrder=[0,1,2,3,13,14,4,5,6,15,7,12,10,11,8,9]
   const port=39251
   await new Promise((ok,fail)=>require('../planner.cjs')(store,ok,()=>{},fail,port,null,null))
   const w=new BrowserWindow({width:1280,height:900,useContentSize:true,show:false,webPreferences:{backgroundThrottling:false,offscreen:true}})
@@ -42,17 +43,18 @@ app.whenReady().then(async()=>{
    act('style',['language',lang]);await wait(3500)
    for(const [width,height] of [[1280,900],[390,844]]){
     w.setContentSize(width,height);await wait(500)
-    for(const p of [13,14,15]){
+    for(const p of process.argv.includes('--all')?pageOrder:[13,14,15]){
      await js('stopTurn();section=0;go(selected,'+p+');window.scrollTo(0,0);true')
      await js('document.fonts.ready.then(()=>true)');await wait(1200)
      await js('document.getAnimations().forEach(a=>a.finish());stopTurn();true');await wait(150)
      if(width<500){const h=await js('document.documentElement.scrollHeight');w.setContentSize(width,Math.min(h,5000));await wait(300)}
-     await shot(lang+'-'+width+'-'+p)
+     await shot(lang+'-'+width+'-'+String(pageOrder.indexOf(p)).padStart(2,'0')+'-p'+p)
      if(width<500){w.setContentSize(width,height);await wait(200)}
     }
    }
   }
   act('style',['language','fa']);w.setContentSize(1280,900);await wait(3500)
+  if(process.argv.includes('--pages-only')){log.push('errors: '+await js('JSON.stringify(window.__errors)'));console.log(log.join('\n'));fs.writeFileSync(path.join(out,'log.txt'),log.join('\n'));app.quit();return}
 
   // ---- bouquet: ticking one task must leave every other flower where it was ----
   const poses=()=>js("Object.fromEntries([...document.querySelectorAll('#left svg.c-bouquet .c-piece')].map(e=>[e.dataset.k,e.dataset.state+' '+e.style.transform]))")
