@@ -1,0 +1,482 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Planner Journal · demo</title><meta name="description" content="Planner Journal, a collage-style planner notebook. Online demo with sample data."><link rel="icon" href="assets/diary.png"><style>#demoGet{color:inherit;font-size:14px;text-underline-offset:3px;margin-inline-start:auto}#demoGet,#demoReset{white-space:nowrap}</style><link rel="stylesheet" href="assets/book.css"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/collage.css">
+<body><header><button id=brand onclick="showCover()">دفتر من</button><span id=clock></span><small id=statusText></small><button id=mobile hidden>اتصال گوشی</button><button id=quit hidden>خروج</button><a id=demoGet href="https://github.com/sarah-gh/PersonalPlanner/releases"></a><button id=demoReset onclick="resetDemo()"></button></header>
+<nav id=tabs></nav><main id=book><article id=right></article><article id=left></article><div id=binding></div></main>
+<dialog id=modal></dialog><div hidden id=msg role=status></div>
+<script>
+const plannerRules=(()=>{
+ const shift=(s,n)=>new Date(Date.parse(s)+86400000*n).toISOString().slice(0,10)
+ const idx=s=>(new Date(s).getUTCDay()+6)%7
+ function date(s){
+  if(!/^\d{4}-\d\d-\d\d$/.test(s)||shift(s,0)!==s)throw Error('Invalid date')
+  return s
+ }
+ function tasks(d,s){
+  date(s)
+  const items={},schedule=d.schedule||d
+  if(s>=schedule.start&&s<=schedule.end)schedule.week[idx(s)].forEach((t,i)=>{
+   const key=t.time?t.time.slice(0,5).replace(':',''):'flex'+i
+   if(!schedule.pauses?.[idx(s)+'-'+key]?.some(p=>s>=p.from&&s<=p.to))items[s+'_'+key]=t
+  })
+  for(const r of schedule.rules||[])if(s>=r.start&&s<=r.end&&idx(s)===idx(r.start)&&!schedule.pauses?.[idx(s)+'-'+r.key]?.some(p=>s>=p.from&&s<=p.to))items[s+'_'+r.key]={title:r.title,time:r.time,cat:r.cat}
+  for(const [id,t] of Object.entries(d.items))if(id.startsWith(s+'_'))items[id]=t
+  return Object.entries(items).filter(([,t])=>!t.deleted).map(([id,t])=>({...t,id,cat:t.cat??(/انگلیسی|Shadow/.test(t.title)?0:/کانجی|ژاپنی|روزنگار/.test(t.title)?1:/شغلی/.test(t.title)?2:3)})).sort((a,b)=>(a.time||'z').localeCompare(b.time||'z'))
+ }
+ function checkSlot(d,id,t){
+  const s=date(id.slice(0,10)),list=tasks(d,s)
+  const old=list.find(x=>x.id===id)
+  if(t.deleted&&old?.done)throw Error('Completed task')
+  if(t.deleted||!t.time||old&&old.time===t.time&&old.title===t.title&&old.cat===t.cat)return
+  const [a,b]=t.time.split('–')
+  if(list.some(x=>x.id!==id&&x.time&&a<x.time.slice(-5)&&b>x.time.slice(0,5)))throw Error('Time conflict')
+  if([0,2].includes(idx(s))&&a<'16:00'&&t.cat!==0&&!/ناهار|استراحت/.test(t.title)&&list.some(x=>x.title==='کلاس آنلاین انگلیسی'))throw Error('English only before class')
+ }
+ function calendar(d,s){
+  const p=d.preferences||d, result=tasks(d,s)
+  if(p.roomId)for(const [key,t] of Object.entries(p.lists?.[p.roomId]||{})){
+   if(t.day===s&&t.time&&!t.archived)result.push({id:s+'_shared-'+key,shared:key,title:t.title,time:t.time,done:t.done,cat:3})
+  }
+  return result.sort((a,b)=>(a.time||'z').localeCompare(b.time||'z'))
+ }
+ return {tasks,calendar,date,shift,idx,checkSlot}
+})()
+if(typeof module!=='undefined')module.exports=plannerRules
+
+
+const $=id=>document.getElementById(id),categoryKeys=['انگلیسی','ژاپنی','شغلی','شخصی']
+const {idx,shift}=plannerRules
+let pref={},cats=categoryKeys
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'})
+let selected=today(),db,all=[],timer,busy=false
+const apply=(()=>{const {tasks,date,shift,idx,checkSlot}=plannerRules
+
+const tokyoDay=at=>new Date(Date.parse(at)+32400000).toISOString().slice(0,10)
+const text=(s,max=120)=>{if(typeof s!=='string'||!s.trim()||s.length>max)throw Error('Invalid text');return s.trim()}
+function apply(d,op,args,validate,uidFactory=uid,timestamp){
+ const makeId=uidFactory
+ const [a,b,c,e,f]=args
+ const at=timestamp||new Date().toISOString()
+ function put(id,t){
+  validate(id,t);checkSlot(d,id,t)
+  d.items[id]=t;d.history.push({id,item:t,at})
+ }
+ function find(id){
+  const task=tasks(d,id.slice(0,10)).find(x=>x.id===id)
+  if(!task)throw Error('Task not found')
+  return task
+ }
+ function create(s,time,cat,title,key='u'+makeId()){
+  const t={title:text(title),time:time==='-'?'':time.replace('-', '–'),cat:Number(cat)}
+  put(date(s)+'_'+key,t)
+ }
+ switch(op){
+ case 'roomSelect':
+  d.preferences.roomId=a;break
+ case 'roomMerge':
+  require('./house.cjs').merge(d,a,b);return
+ case 'plant':{
+  const [scope,id,op,title,art,next]=args
+  if(scope!=='private'&&(!scope||scope!==d.preferences.roomId))throw Error('Wrong room')
+  const list=((d.preferences.lists??={})[scope]??={})
+  const current=list[id]
+  const insert=fields=>{list[makeId()]={day:'',time:'',author:'',done:false,version:1,event:makeId(),...fields}}
+  if(id&&(!Object.hasOwn(list,id)||current.archived||!current.pot))throw Error('Unknown plant')
+  if(op==='save'){
+   if(!/^[0-5]$/.test(art)||typeof next!=='string')throw Error('Invalid pot')
+   const fields={title:text(title,60),pot:art,next:next?date(next):''}
+   if(!id)insert(fields)
+   else Object.assign(current,fields,{version:current.version+1,event:makeId()})
+  }else if(id&&op==='undo'){
+   const day=date(title)
+   for(const record of Object.values(list))if(record.plantId===id&&record.watered===day&&!record.archived){
+    record.archived=true;record.version++;record.event=makeId()
+   }
+  }else if(id&&op==='water'){
+   const watered=date(title)
+   if(watered>new Date(at).toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'}))throw Error('Future watering')
+   if(!Object.values(list).some(v=>v.plantId===id&&v.watered===watered&&!v.archived))
+    insert({title:'Water',plantId:id,watered})
+  }else throw Error('Invalid operation')
+  break
+ }
+ case 'todo':{
+  const [scope,id,opOrTitle]=args
+  const editing=id&&opOrTitle==='edit'
+  const [title,day,time,author]=args.slice(editing?3:2)
+  if(scope!=='private'&&(!scope||scope!==d.preferences.roomId))throw Error('Wrong room')
+  const list=((d.preferences.lists??={})[scope]??={})
+  const stamp=()=>date(new Date(Date.parse(at)+32400000).toISOString().slice(0,10))
+  if(id==='fileDone'){
+   const pairs=args.slice(2)
+   if(!pairs.length||pairs.length%2)throw Error('Missing')
+   for(let i=0;i<pairs.length;i+=2){
+    const row=list[pairs[i]]
+    if(!row?.done||row.day||row.pot||row.plantId||row.archived||row.filed||row.event!==pairs[i+1])throw Error('conflict')
+    row.filed=true;row.version++;row.event=makeId()
+   }
+   break
+  }
+  if(!id||editing){
+   if(day){date(day);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||scope==='private')throw Error('Time')}
+   else if(time)throw Error('Time')
+   const group=day?'':(args[editing?8:6]||'').trim()
+   if(group.length>60)throw Error('Group')
+   const fields={title:text(title),day,time,author:text(author,32),group}
+   if(!editing){
+    const titles=[fields.title,...args.slice(7).map(t=>text(t))]
+    if(titles.length>100||titles.length>1&&(!group||day))throw Error('List')
+    // The phone replays one mutation with one UID. Derive stable child IDs.
+    const base=makeId()
+    titles.forEach((name,i)=>{
+     const key=base.slice(0,-2)+((parseInt(base.slice(-2),16)+i)%256).toString(16).padStart(2,'0')
+     if(Object.hasOwn(list,key))throw Error('conflict')
+     list[key]={...fields,title:name,done:false,version:1,event:makeId()}
+    })
+   }
+   else{
+    const row=list[id]
+    if(!Object.hasOwn(list,id)||row.archived||row.pot||row.plantId||row.event!==args[7])throw Error('conflict')
+    Object.assign(row,fields,{version:row.version+1,event:makeId()})
+   }
+  }else{
+   if(!Object.hasOwn(list,id)||!['yes','no','archive','file','unfile'].includes(title))throw Error('Missing')
+   const row=list[id]
+   if(row.archived||row.pot||row.plantId||args[3]&&args[3]!==row.event)throw Error('conflict')
+   if(title==='archive')row.archived=true
+   else if(title==='file'||title==='unfile'){
+    if(row.day||!args[3])throw Error('Missing')
+    row.filed=title==='file'
+    if(!row.filed&&row.done)row.doneDay=stamp()
+   }else{
+    row.done=title==='yes'
+    if(row.done)row.doneDay=stamp()
+    else delete row.doneDay
+   }
+   row.version++;row.event=makeId()
+  }
+  break
+ }
+ case 'add':create(a,b,c,e);break
+ case 'done':
+  if(b!=='confirmed')throw Error('Confirmation required')
+  if(a.includes('_shared-')){
+   const id=a.split('_shared-')[1],room=d.preferences.roomId
+   if(!room||d.preferences.lists?.[room]?.[id]?.day!==a.slice(0,10))throw Error('Unknown shared task')
+   return apply(d,'todo',[room,id,'yes'],validate,uidFactory,timestamp)
+  }
+  put(a,{...find(a),done:true});break
+ case 'move':{
+  const t=find(a)
+  if(t.done)throw Error('Completed task')
+  const time=c??(t.time||'-')
+  if(a.startsWith(date(b)+'_'))put(a,{...t,time:time==='-'?'':time.replace('-','–')})
+  else{create(b,time,t.cat,t.title);put(a,{...t,deleted:true})}
+  break
+ }
+ case 'repeat':{
+  if(date(b)<date(a)||b>shift(a,366))throw Error('Invalid period')
+  const r={start:a,end:b,time:c==='-'?'':c.replace('-','–'),cat:Number(e),title:text(f),key:'r'+makeId()}
+  for(let s=a;s<=b;s=shift(s,7)){validate(s+'_'+r.key,r);checkSlot(d,s+'_'+r.key,r)}
+  ;(d.schedule.rules??=[]).push(r);break
+ }
+ case 'pause':{
+  const day=a.slice(0,10),key=a.slice(11),t=find(a)
+  if(t.done||date(b)<day||b>shift(day,366)||key.startsWith('u'))throw Error('Invalid pause')
+  const pauses=d.schedule.pauses??={}
+  ;(pauses[idx(day)+'-'+key]??=[]).push({from:day,to:b})
+  for(let s=day;s<=b;s=shift(s,7)){
+   const id=s+'_'+key
+   if(d.items[id]&&!d.items[id].done)put(id,{...d.items[id],deleted:true})
+  }
+  d.suspended[makeId()]={from:day,to:b,title:t.title};break
+ }
+ case 'habit':d.habits[makeId()]={title:text(a,60),start:date(b)};break
+ case 'track':
+  if(!Object.hasOwn(d.habits,a)||!['yes','no'].includes(c)||date(b)<d.habits[a].start)throw Error('Invalid habit entry')
+  ;(d.habitHistory[b]??={})[a]=c==='yes';break
+ case 'restore-preset':{
+  const p=d.preferences.notebook||{}
+  if(!['1','2','3'].includes(a)||!p['preset'+a])throw Error('Missing preset')
+  for(const k of Object.keys(p))if(!k.startsWith('preset')&&!k.startsWith('page-'))delete p[k]
+  Object.assign(p,p['preset'+a])
+  break
+ }
+ case 'style':{
+  const prefs=d.preferences.notebook??={}
+  if(!/^(season|palette|paper|pattern|scale|opacity|motion|font|heading|latin|script|japanese|ornament|size|leading|mode|first|digits|calendar|clock|timePicker|zone|direction|format|layout|language|cover|title|preset[1-3]|page-[0-9-]+)$/.test(a))throw Error('Invalid setting')
+  if(a.startsWith('preset')){
+   prefs[a]=Object.fromEntries(Object.entries(prefs).filter(([k])=>!k.startsWith('preset')&&!k.startsWith('page-')))
+  }else if(a.startsWith('page-')){
+   const obj=JSON.parse(text(b,12000))
+   if(!obj||typeof obj!=='object')throw Error('Invalid preset')
+   prefs[a]=obj
+  }else prefs[a]=text(b,100)
+  break
+ }
+ case 'weeklyGoal':{
+  const entries=d.preferences.entries??=[]
+  const prefix='هدف هفته — '
+  const [mode,day,key,original,value]=args
+  date(day)
+  if(mode==='add'){
+   entries.push({date:day,note:prefix+text(value,1500),at,goalId:makeId()})
+   break
+  }
+  // Old personal notes use their creation time. Each edit generates a new revision.
+  const hits=entries.filter(t=>t.date===day&&(t.goalId||t.at||'')===key&&t.note===original&&t.note.startsWith(prefix))
+  if(hits.length!==1)throw Error('هدف تغییر کرده است. دوباره بررسی کن.')
+  const target=hits[0]
+  if(mode==='remove')entries.splice(entries.indexOf(target),1)
+  else if(mode==='edit')Object.assign(target,{note:prefix+text(value,3000-prefix.length),goalId:makeId(),editedAt:at})
+  else throw Error('Invalid goal action')
+  break
+ }
+ case 'personal':case 'reviews':{
+  const entry={date:date(a),note:text(b,3000),at}
+  if(c==='section'&&typeof e==='string'&&e.length<=80)entry.sectionLabel=e
+  if(c==='mood'||c==='energy'){
+   if(!/^[0-5]$/.test(e))throw Error('Invalid rating')
+   entry.rating=c
+   entry.score=Number(e)
+  }
+  const target=op==='personal'?d.preferences:d.reviews
+  ;(target.entries??=[]).push(entry)
+  break
+ }
+ // Journal edition: vision board, reading shelf and the Sunday letter.
+ case 'vision':{
+  const [mode,id,title,area,note,year]=args
+  const board=d.preferences.vision??={}
+  if(mode==='word'){
+   if(!/^\d{4}$/.test(id))throw Error('Invalid year')
+   const words=d.preferences.visionWords??={}
+   if(typeof title==='string'&&title.trim())words[id]=text(title,40);else delete words[id]
+   break
+  }
+  if(mode==='add'||mode==='edit'){
+   if(!/^[0-5]$/.test(area)||!/^\d{4}$/.test(year)||typeof note!=='string'||note.length>400)throw Error('Invalid vision')
+   const fields={title:text(title,80),area:Number(area),note:note.trim(),year}
+   if(mode==='add')board[makeId()]={...fields,done:false,at}
+   else{if(!Object.hasOwn(board,id))throw Error('Unknown vision');Object.assign(board[id],fields,{editedAt:at})}
+   break
+  }
+  if(!Object.hasOwn(board,id))throw Error('Unknown vision')
+  if(mode==='done'||mode==='undo'){
+   board[id].done=mode==='done'
+   if(board[id].done)board[id].doneOn=tokyoDay(at);else delete board[id].doneOn
+  }else if(mode==='remove')delete board[id]
+  else throw Error('Invalid vision action')
+  break
+ }
+ case 'book':{
+  const [mode,id,title,author,status,pages,read,rating,note]=args
+  const shelf=d.preferences.books??={},day=tokyoDay(at)
+  if(mode!=='add'&&!Object.hasOwn(shelf,id))throw Error('Unknown book')
+  if(mode==='remove'){delete shelf[id];break}
+  if(mode==='progress'){
+   const b=shelf[id]
+   if(!/^\d{1,5}$/.test(title))throw Error('Invalid page')
+   b.read=b.pages?Math.min(Number(title),b.pages):Number(title)
+   if(b.status==='want'){b.status='reading';b.started??=day}
+   if(b.pages&&b.read>=b.pages&&b.status!=='done'){b.status='done';b.finished=day}
+   break
+  }
+  if(mode!=='add'&&mode!=='edit')throw Error('Invalid book action')
+  if(!['want','reading','done'].includes(status)||!/^\d{0,5}$/.test(pages)||!/^\d{0,5}$/.test(read)||!/^[0-5]$/.test(rating)||typeof author!=='string'||author.length>60||typeof note!=='string'||note.length>600)throw Error('Invalid book')
+  const b=mode==='add'?(shelf[makeId()]={at}):shelf[id]
+  const total=Number(pages)||0
+  Object.assign(b,{title:text(title,100),author:author.trim(),status,pages:total,read:status==='done'&&total?total:Math.min(Number(read)||0,total||99999),rating:Number(rating),note:note.trim()})
+  if(status!=='want')b.started??=day
+  if(status==='done')b.finished??=day;else delete b.finished
+  break
+ }
+ case 'letter':{
+  const [mode,id,day,body,openOn]=args
+  const box=d.preferences.letters??={}
+  if(mode==='add'){
+   date(day)
+   if(idx(day)!==6)throw Error('Letters are written on Sundays')
+   if(Object.values(box).some(l=>l.date===day))throw Error('This Sunday already has a letter')
+   if(date(openOn)<day)throw Error('Invalid opening date')
+   box[makeId()]={date:day,body:text(body,4000),openOn,at}
+   break
+  }
+  if(!Object.hasOwn(box,id))throw Error('Unknown letter')
+  if(mode==='open')box[id].opened??=at
+  else if(mode==='remove')delete box[id]
+  else throw Error('Invalid letter action')
+  break
+ }
+ case 'milestone':
+  if(!/^\d+$/.test(a)||!d.career.roadmap.split('\n').filter(x=>x.startsWith('- ['))[Number(a)]||!['yes','no'].includes(b))throw Error('Invalid step')
+  ;(d.career.marked??={})[a]=b==='yes';break
+ case 'theme':
+  if(!['dusk','jade'].includes(a))throw Error('Invalid theme')
+  d.preferences.theme=a;if(d.preferences.notebook)delete d.preferences.notebook.palette;break
+ case 'language':case 'career':
+  ;(d[op].entries??=[]).push({date:date(a),note:text(b,3000),at,...(c==='section'&&typeof e==='string'&&e.length<=80?{sectionLabel:e}:{})});break
+ default:throw Error('Unknown command')
+ }
+ ;(d.preferences.activityLog??=[]).push({op,args,at})
+}
+return apply
+
+})()
+const record=x=>x&&typeof x==='object'&&!Array.isArray(x)
+function check(ok){if(!ok)throw Error('Invalid or unsupported planner data')}
+function validateTask(id,t){
+ check(/^\d{4}-\d\d-\d\d_[a-z0-9-]+$/.test(id)&&record(t)&&typeof t.title==='string'&&t.title.trim()&&t.title.length<=120)
+ check(t.cat===undefined||[0,1,2,3].includes(t.cat))
+ for(const k of ['done','deleted'])check(t[k]===undefined||typeof t[k]==='boolean')
+ if(t.time)check(typeof t.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d–([01]\d|2[0-3]):[0-5]\d$/.test(t.time)&&t.time.slice(0,5)<t.time.slice(-5))
+}
+const groups=['habits','habitHistory','language','career','reviews','preferences','suspended','documents','schedule']
+function validate(d){
+ check(d.format===1&&Number.isSafeInteger(d.rev)&&d.rev>=0&&record(d.items)&&Array.isArray(d.history))
+ for(const [id,t] of Object.entries(d.items))validateTask(id,t)
+ for(const h of d.history){check(typeof h.at==='string');validateTask(h.id,h.item)}
+ for(const k of groups)check(record(d[k]))
+ const {week,start,end,rules=[],pauses={}}=d.schedule
+ const {date}=plannerRules
+ date(start);date(end)
+ check(Array.isArray(rules)&&record(pauses))
+ for(const r of rules){
+  date(r.start);date(r.end);check(/^r[a-z0-9-]+$/.test(r.key))
+  validateTask(r.start+'_'+r.key,r)
+ }
+ for(const list of Object.values(pauses)){
+  check(Array.isArray(list))
+  for(const p of list){date(p.from);date(p.to)}
+ }
+ for(const h of Object.values(d.habits)){check(typeof h.title==='string');date(h.start)}
+ for(const h of Object.values(d.habitHistory))check(record(h))
+ if(d.preferences.notebook!==undefined)check(record(d.preferences.notebook))
+ for(const k of ['vision','visionWords','books','letters'])if(d.preferences[k]!==undefined)check(record(d.preferences[k])&&Object.values(d.preferences[k]).every(v=>k==='visionWords'?typeof v==='string':record(v)))
+ for(const l of Object.values(d.preferences.letters||{})){date(l.date);date(l.openOn);check(typeof l.body==='string')}
+ if(d.career.marked!==undefined)check(record(d.career.marked))
+ if(d.preferences.activityLog!==undefined)check(Array.isArray(d.preferences.activityLog)&&d.preferences.activityLog.every(m=>m&&typeof m.op==='string'&&Array.isArray(m.args)))
+ for(const k of ['language','career','reviews','preferences']){
+  const entries=d[k].entries??[]
+  check(Array.isArray(entries))
+  for(const entry of entries){date(entry.date);check(typeof entry.note==='string')}
+ }
+ check(Array.isArray(week)&&week.length===7&&week.every(a=>Array.isArray(a)&&a.every(t=>typeof t?.title==='string'&&(!t.time||typeof t.time==='string'))))
+ check(Number.isFinite(Date.parse(start))&&Number.isFinite(Date.parse(end))&&start<=end)
+ for(const k of ['weekly-plan','career-roadmap','language-learning','progress'])check(typeof d.documents[k]==='string')
+ return d
+}
+
+// Shared by SQLite desktop service and offline Capacitor renderer.
+function replica(rules,apply,validate){
+ const lookup=(d,id)=>rules.tasks(d,id.slice(0,10)).find(t=>t.id===id)
+ const shape=t=>t?[t.id,t.title,t.time||'',t.cat,!!t.done]:null
+ function before(d,m){
+  const [a,b]=m.args||[]
+  switch(m.op){
+   case 'plant':if(m.args[2]==='water')return null
+   case 'todo':return b?d.preferences.lists?.[a]?.[b]?.event??null:null
+   case 'save':return shape(lookup(d,m.id))
+   case 'move':return shape(lookup(d,a))
+   case 'pause':{
+    const out=[]
+    for(let s=rules.date(a.slice(0,10));s<=rules.date(b)&&out.length<54;s=rules.shift(s,7))out.push(shape(lookup(d,s+a.slice(10))))
+    return out
+   }
+   case 'track':return !!d.habitHistory[b]?.[a]
+   case 'milestone':return !!d.career.marked?.[a]
+   case 'style':return d.preferences.notebook?.[a]??null
+   case 'restore-preset':return d.preferences.notebook||{}
+   default:return null
+  }
+ }
+ function run(d,m){
+  if(!/^[a-f0-9-]{36}$/.test(m.uid))throw Error('bad change id')
+  if(JSON.stringify(before(d,m))!==JSON.stringify(m.prev))throw Error('conflict')
+  if(m.op==='save'){
+   validate(m.id,m.item)
+   rules.checkSlot(d,m.id,m.item)
+   d.items[m.id]=m.item
+   d.history.push({id:m.id,item:m.item,at:m.at})
+  }else{
+   if(!['plant','todo','move','habit','track','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter'].includes(m.op)||!m.args.every(x=>typeof x==='string'))throw Error('unsupported')
+   apply(d,m.op,m.args,validate,()=>m.uid,m.at)
+  }
+ }
+ function view(d){
+  return {...d.schedule,roomId:d.preferences.roomId,lists:d.preferences.lists||{},style:d.preferences.notebook||{},roadmap:d.career.roadmap,marked:d.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?d.preferences:d[k]).entries||[]])),habits:d.habits,habitHistory:d.habitHistory,theme:d.preferences.theme,vision:d.preferences.vision||{},visionWords:d.preferences.visionWords||{},books:d.preferences.books||{},letters:d.preferences.letters||{},items:d.items,rev:d.rev,pc:false,moves:(d.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:d.items[m.args[0]]?.title||'فعالیت تکراری'}))}
+ }
+ return {before,run,view}
+}
+if(typeof module!=='undefined')module.exports=replica
+
+
+// GitHub Pages demo: stands in for the desktop server. The notebook lives in this browser's
+// localStorage and starts from demo.json, moved forward so its weeks line up with today.
+const offline=replica(plannerRules,apply,validateTask)
+const demoKey='planner-journal-demo-v1'
+let localState
+const uid=()=>crypto.randomUUID?crypto.randomUUID():[4,2,2,2,6].map(n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')).join('-')
+async function demoState(){
+ try{const saved=localStorage.getItem(demoKey);if(saved)return JSON.parse(saved)}catch{}
+ const r=await fetch('demo.json',{cache:'no-cache'})
+ if(!r.ok)throw Error(tr('ذخیره انجام نشد'))
+ const {base,state}=await r.json()
+ // Shift every date by whole weeks so weekdays (and the Sunday letters) stay valid.
+ const now=today(),monday=plannerRules.shift(now,-plannerRules.idx(now))
+ const weeks=Math.round((Date.parse(monday)-Date.parse(base))/604800000)
+ const moved=JSON.stringify(state).replace(/\b(\d{4}-\d\d-\d\d)(?=[T"_])/g,s=>plannerRules.shift(s,weeks*7))
+ return JSON.parse(moved)
+}
+async function api(url,payload){
+ if(!localState)localState=await demoState()
+ if(url==='state')return {...offline.view(localState),rev:localState.rev}
+ if(url!=='save'&&url!=='action')throw Error(isEnglish()?'Not available in the online demo':'در نسخهٔ نمایشی در دسترس نیست')
+ if(payload.rev!==localState.rev)throw Error(tr('دوباره تلاش کن'))
+ const m={...payload,uid:uid(),at:new Date().toISOString(),op:url==='save'?'save':payload.op}
+ m.prev=offline.before(localState,m)
+ const state=JSON.parse(JSON.stringify(localState))
+ try{offline.run(state,m)}catch(e){throw Error(e.message==='unsupported'?(isEnglish()?'Not available in the online demo':'در نسخهٔ نمایشی در دسترس نیست'):tr('زمان و تداخل یا وضعیت کار را بررسی کن'))}
+ state.rev=(state.rev||0)+1
+ localState=state
+ try{localStorage.setItem(demoKey,JSON.stringify(state))}catch{}
+ return {}
+}
+function demoLabel(){
+ const en=isEnglish()
+ const get=$('demoGet'),reset=$('demoReset')
+ if(get){get.textContent=en?'Download the app':'دانلود اپ';get.title=en?'Android, Windows and Linux builds':'نسخه‌های اندروید، ویندوز و لینوکس'}
+ if(reset){reset.textContent=en?'Reset demo':'بازنشانی';reset.title=en?'Bring back the sample notebook':'برگرداندن دفتر نمونه'}
+ return '● '+(en?'Online demo · saved in this browser':'نسخهٔ نمایشی · ذخیره در همین مرورگر')
+}
+async function resetDemo(){
+ if(!await ask(isEnglish()?'Erase your changes and bring back the sample notebook?':'تغییرهایت پاک شود و دفتر نمونه برگردد؟'))return
+ localStorage.removeItem(demoKey);location.reload()
+}
+
+function toast(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3500)}
+async function sync(){
+ try{
+ const d=await api('state')
+ $('statusText').textContent=demoLabel()
+ if(!db||d.rev>db.rev){db=d;render()}
+ }catch(e){$('statusText').textContent=tr('قطع ارتباط');if(!db)toast(e.message)}
+}
+function tasks(s){return plannerRules.calendar(db,s)}
+const count=a=>a.filter(t=>t.done).length,ratio=a=>a.length?Math.round(100*count(a)/a.length):0
+const modal=$('modal')
+async function action(op,args,day){
+ if(busy)return
+ busy=true
+ try{
+  await api('action',{op,args,rev:db.rev})
+  if(day)selected=day
+  await sync()
+ }catch(e){toast(e.message);await sync()}finally{busy=false}
+}
+async function save(item,rev){
+ if(busy)return
+ busy=true
+ try{await api('save',{item,rev,id:item.id});await sync()}
+ catch(e){toast(e.message);await sync()}finally{busy=false}
+}
+
+</script><script src="assets/locale.js"></script><script src="assets/journal.js"></script><script src="assets/plants.js"></script><script src="assets/home.js"></script><script src="assets/timeline.js"></script><script src="assets/collage.js"></script><script src="assets/book.js"></script><script src="assets/pages.js"></script></body></html>
