@@ -15,3 +15,13 @@ releases/**/*.zip
 releases/**/*.deb
 desktop/linux/electron-x64.zip
 journal/assets/fonts/digi*.ttf
+
+# Journal Android build outputs
+journal/mobile/out/
+journal/mobile/www/
+journal/mobile/android/app/src/main/assets/public/
+journal/mobile/android/.gradle/
+journal/mobile/android/**/build/
+journal/mobile/*.jks
+journal/mobile/*.secret
+releases/

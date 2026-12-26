@@ -49,18 +49,23 @@ const Collage=(()=>{
   return 'translate('+n(x)+'px,'+n(y)+'px) rotate('+n(item.open?rot:rot*.35)+'deg) scale('+(item.open?n(s):'.8')+')'
  }
  const fitScale=count=>Math.min(1.08,118/(spacing*Math.sqrt(Math.max(count,1)+.35)+22)).toFixed(3)
+ // Each piece has its own stem, drawn in a layer behind every head. It leaves the bottom of
+ // the head and bends down into the cone, so no bud floats in the air.
+ const stemPath=(x,y,fit)=>{const ty=118/fit,tx=x*.16
+  return 'M'+n(tx)+' '+n(ty)+' Q'+n(x*.8)+' '+n((y+ty)*.5)+' '+n(x)+' '+n(y+4)}
  // items: [{k,kind,seed,open,tint}] in list order; open items are flowers, the rest buds.
  function bouquet(items,o={}){
   const uid='c'+(++uidCount),shown=items.slice(0,400)
   const pieces=shown.map((f,i)=>'<g class="c-piece'+(f.open?' c-bloom':'')+'" data-k="'+esc(f.k??i)+'" data-state="'+(f.open?'open':'bud')+'" data-kind="'+((f.kind|0)%species.length)+'" style="transform:'+pose(f,i)+'"><g class=c-cut style="--d:'+Math.min(i,18)*40+'ms">'+(f.open?flowerArt(f.kind,f.seed,f.tint):budArt(f.kind))+'</g></g>')
-  const stems=[[-58,-6],[-30,-26],[0,-34],[30,-24],[56,-4],[-14,6],[18,8]].map(([x,y])=>'<path d="M'+(200+x)+' '+(188+y)+' Q'+(200+x*.55)+' 290 200 360"/>').join('')
+  const fit=fitScale(shown.length),at='transform:translate(200px,188px) scale('+fit+')'
+  const stems=shown.map((f,i)=>{const [x,y]=place(i);return '<path class=c-stem data-k="'+esc(f.k??i)+'" pathLength="1" d="'+stemPath(x,y,+fit)+'"/>'}).join('')
   return '<svg class="c-bouquet '+(o.cls||'')+'"'+(o.key?' data-key="'+esc(o.key)+'"':'')+' viewBox="'+(o.crop?'40 20 320 520':'0 0 400 540')+'" role=img aria-label="'+esc(o.label||'')+'">'+
    '<defs><pattern id="gg'+uid+'" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><rect width="18" height="18" fill="#f6e6ea"/><rect width="9" height="18" fill="#b5536f" opacity=".32"/><rect width="18" height="9" fill="#b5536f" opacity=".32"/></pattern></defs>'+
    '<g class=c-paper>'+
    '<g>'+leaf(120,250,-48,1.3,1)+leaf(282,248,46,1.3)+leaf(150,232,-20,1.1)+leaf(250,230,22,1.15,1)+leaf(200,236,0,1.2)+leaf(96,206,-70,1)+leaf(306,204,68,1,1)+'</g>'+
-   '<g fill="none" stroke="#6f8a62" stroke-width="3" stroke-linecap="round">'+stems+'</g>'+
+   '<g class=c-stems fill="none" stroke="#6f8a62" stroke-width="2.4" stroke-linecap="round" style="'+at+'">'+stems+'</g>'+
    // The centre is drawn last so it sits on top, like the first stem placed in a real posy.
-   '<g class=c-group style="transform:translate(200px,188px) scale('+fitScale(shown.length)+')">'+pieces.reverse().join('')+'</g>'+
+   '<g class=c-group style="'+at+'">'+pieces.reverse().join('')+'</g>'+
    '<path d="M98 262 L302 262 L208 520 Q200 530 192 520Z" fill="url(#gg'+uid+')" stroke="#fffaf5" stroke-width="4" stroke-linejoin="round"/>'+
    '<path d="M98 262 L302 262 L262 300 Q200 286 98 262Z" fill="#f9eef1" stroke="#fffaf5" stroke-width="3" opacity=".92"/>'+
    '<path d="M150 360 Q200 380 248 356" fill="none" stroke="#7b2443" stroke-width="5" stroke-linecap="round"/><path d="M200 368 l-26 40 M200 368 l22 44" stroke="#7b2443" stroke-width="4" stroke-linecap="round"/>'+
@@ -128,7 +133,8 @@ const Collage=(()=>{
   for(const svg of root.querySelectorAll('svg.c-bouquet[data-key]')){
    const items=new Map()
    for(const el of svg.querySelectorAll('.c-piece'))items.set(el.dataset.k,{pose:el.style.transform,state:el.dataset.state,node:el})
-   shot.set(svg.dataset.key,{group:svg.querySelector('.c-group')?.style.transform,items})
+   const stems=new Map([...svg.querySelectorAll('.c-stem')].map(el=>[el.dataset.k,el]))
+   shot.set(svg.dataset.key,{group:svg.querySelector('.c-group')?.style.transform,items,stems})
   }
   return shot
  }
@@ -148,7 +154,19 @@ const Collage=(()=>{
    svg.classList.add('settled')
    if(calm())continue
    const group=svg.querySelector('.c-group'),seen=new Set()
-   if(old.group&&old.group!==group.style.transform)group.animate([{transform:old.group},{transform:group.style.transform}],{duration:800,easing:ease})
+   const layer=svg.querySelector('.c-stems')
+   if(old.group&&old.group!==group.style.transform)for(const g of [group,layer])g?.animate([{transform:old.group},{transform:group.style.transform}],{duration:800,easing:ease})
+   // Stems bend to their new place, grow up out of the cone, or wilt away.
+   for(const el of svg.querySelectorAll('.c-stem')){
+    const was=old.stems?.get(el.dataset.k),d=el.getAttribute('d')
+    if(!was)el.animate([{strokeDasharray:1,strokeDashoffset:1},{strokeDasharray:1,strokeDashoffset:0}],{duration:700,easing:ease})
+    else if(was.getAttribute('d')!==d)el.animate([{d:'path("'+was.getAttribute('d')+'")'},{d:'path("'+d+'")'}],{duration:800,easing:ease})
+   }
+   if(layer)for(const [k,was] of old.stems||[])if(!svg.querySelector('.c-stem[data-k="'+CSS.escape(k)+'"]')){
+    const ghost=was.cloneNode(true)
+    layer.prepend(ghost)
+    ghost.animate([{opacity:1},{opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'}).onfinish=()=>ghost.remove()
+   }
    for(const el of svg.querySelectorAll('.c-piece')){
     const was=old.items.get(el.dataset.k),cut=el.querySelector('.c-cut')
     seen.add(el.dataset.k)

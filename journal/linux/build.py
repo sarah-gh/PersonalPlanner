@@ -8,15 +8,17 @@ desktop = here.parent
 version = json.loads((desktop/'package.json').read_text())['version']
 runtime = desktop/'node_modules/electron'
 electron = json.loads((runtime/'package.json').read_text())['version']
-archive = here/'electron-x64.zip'
+# The pinned Electron archive is shared with the main app (checked by hash below).
+archive = here/'electron-x64.zip' if (here/'electron-x64.zip').exists() else desktop.parent/'desktop'/'linux'/'electron-x64.zip'
 expected = json.loads((runtime/'checksums.json').read_text())[f'electron-v{electron}-linux-x64.zip']
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
 if digest(archive) != expected:
     raise RuntimeError('Unexpected Electron archive')
-out = desktop.parent/'releases'/f'personal-planner_{version}_amd64.deb'
-base = './opt/personal-planner/'
+out = desktop.parent/'releases'/'journal'/f'planner-journal_{version}_amd64.deb'
+out.parent.mkdir(parents=True,exist_ok=True)
+base = './opt/planner-journal/'
 app = base+'resources/app/'
 stamp = int(time.time())
 size = 0
@@ -67,16 +69,16 @@ def build_data(t):
             add(t,app+rel,data)
     for f in ('AGENTS.md','planning/blank','planning/weekly-plan.md','planning/language-learning.md','planning/progress.md','planning/career-roadmap.md','planning/weekly-reviews/.keep'):
         add(t,app+f)
-    add(t,'./usr/share/applications/personal-planner.desktop',b"""[Desktop Entry]
+    add(t,'./usr/share/applications/planner-journal.desktop',b"""[Desktop Entry]
 Type=Application
-Name=Personal Planner
+Name=Planner Journal
 Comment=Offline weekly planner and shared tasks
-Exec=/opt/personal-planner/electron
-Icon=personal-planner
+Exec=/opt/planner-journal/electron
+Icon=planner-journal
 Terminal=false
 Categories=Office;Calendar;
 """)
-    add(t,'./usr/share/pixmaps/personal-planner.png',(desktop/'assets/diary.png').read_bytes())
+    add(t,'./usr/share/pixmaps/planner-journal.png',(desktop/'assets/diary.png').read_bytes())
 
 def member(deb,name,p):
     length=p.stat().st_size
@@ -91,7 +93,7 @@ with tempfile.TemporaryDirectory(dir=here) as work:
     with tarfile.open(tmp/'data.tar.gz','w:gz',format=tarfile.GNU_FORMAT,compresslevel=3) as t:
         build_data(t)
     with tarfile.open(tmp/'control.tar.gz','w:gz',format=tarfile.GNU_FORMAT) as t:
-        add(t,'./control',f"""Package: personal-planner
+        add(t,'./control',f"""Package: planner-journal
 Version: {version}
 Section: utils
 Priority: optional
@@ -100,7 +102,7 @@ Maintainer: Personal Planner <planner@localhost>
 Installed-Size: {size}
 Depends: libc6 (>= 2.31), libgtk-3-0t64 | libgtk-3-0, libnss3, libnspr4, libasound2t64 | libasound2, libx11-6, libxext6, libxfixes3, libxrandr2, libxcomposite1, libxdamage1, libxkbcommon0, libxcb1, libgbm1, libdrm2, libdbus-1-3, libcups2t64 | libcups2, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libsecret-1-0, libxss1, libstdc++6
 Recommends: gnome-keyring | kwalletmanager, fonts-noto-color-emoji
-Description: Personal Planner desktop notebook
+Description: Planner Journal, a collage-style desktop notebook
  Offline bilingual notebook with SQLite storage and local network sync.
 """.encode())
     with (tmp/'output.deb').open('wb') as deb:

@@ -90,7 +90,8 @@ body[data-palette="6"]{background:radial-gradient(120% 90% at 50% 30%,#3a2329 0%
 .c-piece .c-cut{transform-box:fill-box;transform-origin:50% 62%}
 .c-piece:not(.c-bloom) .c-cut{stroke-width:1.6}
 /* First sight of a bouquet: the posy fills in from the centre. Later changes are animated by Collage.settle(). */
-@media(prefers-reduced-motion:no-preference){body:not(.off) .c-bouquet[data-key]:not(.settled) .c-cut{animation:bloomIn .9s var(--pop,ease-out) var(--d) both}}
+@media(prefers-reduced-motion:no-preference){body:not(.off) .c-bouquet[data-key]:not(.settled) .c-cut{animation:bloomIn .9s var(--pop,ease-out) var(--d) both}body:not(.off) .c-bouquet[data-key]:not(.settled) .c-stem{stroke-dasharray:1;animation:stemIn .8s ease-out both}}
+@keyframes stemIn{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes bloomIn{0%{transform:translateY(60px) scale(0) rotate(-90deg);opacity:0}55%{transform:translateY(-6px) scale(1.2) rotate(8deg);opacity:1}100%{transform:none}}
 
 /* stationery sheets and cover */
