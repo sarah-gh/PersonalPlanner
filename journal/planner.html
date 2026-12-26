@@ -1,0 +1,86 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Personal Planner</title><link rel="stylesheet" href="/assets/book.css"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/collage.css">
+<body><header><button id=brand onclick="showCover()">دفتر من</button><span id=clock></span><small id=statusText></small><button id=mobile hidden>اتصال گوشی</button><button id=quit hidden>خروج</button></header>
+<nav id=tabs></nav><main id=book><article id=right></article><article id=left></article><div id=binding></div></main>
+<dialog id=modal></dialog><div hidden id=msg role=status></div>
+<script>
+/*RULES*/
+const $=id=>document.getElementById(id),categoryKeys=['انگلیسی','ژاپنی','شغلی','شخصی']
+const {idx,shift}=plannerRules
+let pref={},cats=categoryKeys
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'})
+let selected=today()<'2026-12-21'?'2026-12-21':today(),db,all=[],timer,busy=false
+if(location.hash){localStorage.keyPlanner=location.hash.slice(1);history.replaceState({},'','/')}
+async function api(url,data){
+ const r=await fetch('/'+url,{headers:{'X-Planner':location.hostname==='127.0.0.1'?'desktop':localStorage.keyPlanner||'none'},method:data?'POST':'GET',body:JSON.stringify(data),signal:AbortSignal.timeout(5000)})
+ if(!r.ok)throw Error(r.status===409?tr('اطلاعات تغییر کرده')+tr('،')+' '+tr('دوباره تلاش کن'):r.status===422?tr('زمان، تداخل و محدودیت‌های روز را بررسی کن'):r.status===403?tr('کد اتصال را دوباره اسکن کن'):tr('ذخیره انجام نشد'))
+ return r.json()
+}
+function toast(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3500)}
+async function sync(){
+ try{
+ const d=await api('state')
+ $('statusText').textContent=d.pc?'● '+tr('محلی'):'● '+tr('متصل')
+ if(!db||d.rev>db.rev){db=d;render()}
+ }catch(e){$('statusText').textContent=tr('قطع ارتباط');if(!db)toast(e.message)}
+}
+function tasks(s){return plannerRules.calendar(db,s)}
+const count=a=>a.filter(t=>t.done).length,ratio=a=>a.length?Math.round(100*count(a)/a.length):0
+const modal=$('modal')
+async function action(op,args,day){
+ if(busy)return
+ busy=true
+ try{
+  await api('action',{op,args,rev:db.rev})
+  if(day)selected=day
+  await sync()
+ }catch(e){toast(e.message);await sync()}finally{busy=false}
+}
+async function save(item,rev){
+ if(busy)return
+ busy=true
+ try{await api('save',{item,rev,id:item.id});await sync()}
+ catch(e){toast(e.message);await sync()}finally{busy=false}
+}
+
+async function pairing(){
+ const info=await api('android')
+ modal.innerHTML='<h2>'+tr('اتصال دائمی اندروید')+'</h2><p>'+tr('فقط روی وای‌فای خانگی فعال کن')+'. '+tr('این کد محرمانه است')+'. '+tr('اتصال با اجرای دفتر روی همین کارت شبکه دوباره فعال می‌شود')+'.</p><div id=codes></div><div class=flex><button id=pairSwitch class=primary></button><button onclick="modal.close()">'+tr('بستن')+'</button></div>'
+ openJournal();const b=$('pairSwitch')
+ if(info.enabled){
+  b.textContent=tr('لغو جفت‌سازی')
+  if(info.code&&!info.error)$('codes').innerHTML='<svg viewBox="-4 -4 45 45"><path d="'+info.qr+'"/></svg><input dir=ltr readonly value="'+info.code+'">'
+  else $('codes').textContent=tr('شبکه در دسترس نیست')+'. '+tr('اتصال وای‌فای را بررسی کن')+'.'
+ }else{
+  b.textContent=tr('فعال‌سازی')
+  const sel=document.createElement('select')
+  sel.id='pairAddress'
+  info.addresses.forEach(ip=>sel.add(new Option(ip,ip)))
+  $('codes').append(sel)
+  b.disabled=!info.addresses.length
+ }
+ b.onclick=async()=>{await api('android',{address:info.enabled?'':$('pairAddress').value});await pairing()}
+}
+async function mobile(){
+ try{
+ const d=await api('state')
+ modal.innerHTML='<h2>'+tr('اتصال گوشی')+'</h2><button id=androidPair class=primary>'+tr('اتصال اپ اندروید')+'</button><hr><h3>'+tr('مرورگر موقت')+'</h3><p>'+tr('فقط در وای‌فای امن خانه فعال کن')+'. '+tr('ارتباط')+' HTTP '+tr('رمزگذاری نشده و هرکس لینک را داشته باشد به کارها')+tr('،')+' '+tr('نقشهٔ شغلی و یادداشت‌های شخصی دسترسی دارد')+'. '+tr('کامپیوتر باید روشن بماند')+'.</p><div id=codes></div><hr><button id=toggle class=primary>'+(d.links.length?tr('قطع دسترسی'):tr('فعال‌سازی'))+'</button> <button id=close>'+tr('بستن')+'</button>'
+ if(!d.links.length&&d.addresses.length){
+  const choice=document.createElement('select')
+  choice.id='network'
+  choice.dir='ltr'
+  for(const ip of d.addresses)choice.add(new Option(ip,ip))
+  $('codes').append(tr('نشانی کامپیوتر در وای‌فای خانه'),choice)
+ }
+ for(const l of d.links){
+ $('codes').innerHTML+=(l.qr?'<svg viewBox="-4 -4 45 45" shape-rendering="crispEdges"><path d="'+l.qr+'"/></svg>':'')+'<input dir=ltr readonly value="'+l.url+'" onclick="this.select()">'
+ }
+ $('androidPair').onclick=pairing
+ $('close').onclick=()=>modal.close()
+ $('toggle').onclick=async()=>{await api('share',{on:!d.links.length,address:$('network')?.value});await mobile();if(!$('codes').querySelector('input')&&!d.links.length)toast(tr('شبکهٔ محلی در دسترس نیست'))}
+ openJournal()
+ }catch(e){toast(e.message)}
+}
+$('mobile').onclick=mobile
+$('quit').onclick=async()=>{if(await ask(tr('برنامه و اتصال گوشی بسته شوند')+tr('؟'))){await api('exit',{});document.body.textContent=tr('برنامه بسته شد')+'.';window.close()}}
+
+</script><script src="/assets/locale.js"></script><script src="/assets/journal.js"></script><script src="/assets/plants.js"></script><script src="/assets/home.js"></script><script src="/assets/timeline.js"></script><script src="/assets/collage.js"></script><script src="/assets/book.js"></script><script src="/assets/pages.js"></script></body></html>

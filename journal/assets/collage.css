@@ -1,0 +1,127 @@
+/* Collage edition (palette 6): burgundy boards, cream paper, torn scraps, gingham tape,
+   cut-paper flowers and ransom titles. Every rule is scoped to this edition. */
+[data-palette="6"]{
+ --torn-top:url(/assets/torn-top.svg);
+ --torn-bottom:url(/assets/torn-bottom.svg);
+ --gingham:linear-gradient(90deg,#b5536f4d 50%,#0000 0) 0 0/10px 10px,linear-gradient(#b5536f4d 50%,#0000 0) 0 0/10px 10px,#f6e6ea;
+ --stock:url(/assets/grain.svg),radial-gradient(ellipse at 15% 0%,#f0d7dc55,transparent 50%);
+ --wine:#6e1f3c;--check:#a3122a;--kraft:#e4cfb0;--blush:#f0d7dc;--cream:#fbf6ec;
+ --pop:cubic-bezier(.2,1.4,.4,1)
+}
+
+/* desk, header and tabs */
+body[data-palette="6"]{background:radial-gradient(120% 90% at 50% 30%,#3a2329 0%,#1e1417 62%,#100a0c 100%) fixed}
+[data-palette="6"] header{color:#f3e4e8}
+[data-palette="6"] header button{color:#f3e4e8}
+[data-palette="6"] #brand{font-family:var(--script),var(--head)}
+[data-palette="6"] #tabs button{background:#e9b9c5;color:#4a1f30;border-radius:9px 9px 0 0;box-shadow:inset 0 -6px 8px -6px #0005;font-family:vazirmatn}
+[data-palette="6"] #tabs button:nth-child(5n+2){background:#f3dfe0}
+[data-palette="6"] #tabs button:nth-child(5n+3){background:#d8a0b1}
+[data-palette="6"] #tabs button:nth-child(5n+4){background:#f1e3cf}
+[data-palette="6"] #tabs button:nth-child(5n){background:#e6c3cc}
+[data-palette="6"] #tabs button:is(.on,:hover){background:var(--paper);box-shadow:inset 0 3px var(--wine);transform:translateY(0)}
+
+/* boards: bound book, no spiral */
+[data-palette="6"] main{background:linear-gradient(145deg,#7b2443,#5e1a34 55%,#4a1229);--rim:#3a0f20}
+[data-palette="6"] #binding{display:none}
+[data-palette="6"] main:after{background:var(--gingham);width:26px;height:58px;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+[data-palette="6"] article:after{font-family:var(--script);color:#8a6f78}
+
+/* ransom titles */
+[data-palette="6"] h1:has(.ransom){line-height:1.25;margin:4px 0 8px}
+.ransom{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 5px;vertical-align:middle}
+.ransom .word{display:inline-flex;gap:4px}
+.chip{display:inline-block;background:var(--bg);color:var(--fg);padding:1px .32em 3px;font-size:.8em;line-height:1.15;transform:translateY(var(--lift)) rotate(var(--tilt));box-shadow:0 3px 5px #3b122230}
+.chip.f-serif{font-family:Georgia,'Times New Roman',serif;font-weight:700}
+.chip.f-ruqaa{font-family:arefruqaa,serif}
+.chip.f-vazir{font-family:vazirmatn,sans-serif;font-weight:800}
+.chip.f-ganj{font-family:ganj,serif}
+.chip.f-patrick{font-family:patrickhand,cursive}
+@media(prefers-reduced-motion:no-preference){body:not(.off) .chip{animation:chipIn .45s var(--pop,ease-out) both;animation-delay:calc(var(--i)*55ms)}}
+@keyframes chipIn{from{opacity:0;transform:scale(.5) rotate(-12deg)}}
+
+/* small captions read as handwriting */
+[data-palette="6"] .script{font-family:var(--script);color:var(--wine);transform:rotate(-3deg)}
+[data-palette="6"] .rule:after{color:var(--rose);font-size:15px}
+
+/* buttons */
+[data-palette="6"] .primary{background:var(--wine);color:#fbeff2;clip-path:none;border-radius:18px;box-shadow:0 3px 0 #3a0f20;padding:5px 16px}
+[data-palette="6"] .primary:hover{background:#7b2443}
+[data-palette="6"] .primary:active{transform:translateY(2px);box-shadow:0 1px 0 #3a0f20}
+[data-palette="6"] .paper{background:var(--kraft);clip-path:none;transform:rotate(-1deg);box-shadow:0 2px 3px #3b122226}
+
+/* the day's tasks on a cream card with tape */
+[data-palette="6"] .ledger{background:var(--cream);padding:8px 16px 10px;margin-top:14px;position:relative;transform:rotate(-.35deg);box-shadow:0 8px 14px -6px #3b122244}
+[data-palette="6"] .ledger:before{content:"";position:absolute;top:-11px;inset-inline-end:22%;width:84px;height:22px;background:var(--gingham);transform:rotate(3deg);opacity:.9}
+[data-palette="6"] .task{border-bottom:1px dashed #e0c2ca}
+[data-palette="6"] .task:last-child{border-bottom:0}
+[data-palette="6"] .task .mark{stroke:var(--check);stroke-width:3.6}
+[data-palette="6"] .done .label{text-decoration:line-through 2px var(--check)}
+@keyframes cross6{0%{text-decoration-color:transparent}100%{text-decoration-color:var(--check)}}
+[data-palette="6"] .done .label{animation-name:cross6}
+[data-palette="6"] .tag{background:var(--kraft);color:#5a3a2a;padding:1px 8px;transform:rotate(2deg);box-shadow:0 1px 2px #3b122226}
+[data-palette="6"] .grid .picked,[data-palette="6"] .strip .picked{background:var(--blush);outline:1.5px solid var(--wine)}
+[data-palette="6"] .grid button[aria-pressed=true]{color:var(--check);font:26px/1 var(--script)}
+
+/* notes become torn paper scraps held by gingham tape */
+[data-palette="6"] .note{background:none;box-shadow:none;isolation:isolate;filter:drop-shadow(0 2px 2px #3b122233) drop-shadow(0 7px 8px #3b12221c)}
+[data-palette="6"] .note:after{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrap,var(--cream));
+ -webkit-mask:var(--torn-top) top/40px 8px repeat-x,linear-gradient(#000,#000) center/100% calc(100% - 14px) no-repeat,var(--torn-bottom) bottom/40px 8px repeat-x;
+ mask:var(--torn-top) top/40px 8px repeat-x,linear-gradient(#000,#000) center/100% calc(100% - 14px) no-repeat,var(--torn-bottom) bottom/40px 8px repeat-x}
+[data-palette="6"] .note:nth-of-type(3n+1){--scrap:var(--blush);transform:rotate(.7deg)}
+[data-palette="6"] .note:nth-of-type(3n+2){--scrap:var(--kraft);transform:rotate(-.8deg)}
+[data-palette="6"] .note:before{background:var(--gingham);opacity:.92;z-index:1}
+[data-palette="6"] .entry{border-bottom-color:#d9b9c1}
+
+/* collage art pieces */
+.collage-art{background:none}
+.collage-art svg{width:100%;height:100%;display:block;overflow:visible}
+.c-paper{filter:drop-shadow(0 3px 3px #3b122240)}
+.c-cut,.c-leaf,.c-bud{stroke:#fffaf5;stroke-width:2.4;paint-order:stroke}
+.c-single .c-cut{stroke-width:1.8}
+.c-polaroid,.c-envelope{transform:rotate(-5deg)}
+.collage-art.c-polaroid,.collage-art.c-envelope{aspect-ratio:auto}
+[data-palette="6"] .hero .art{top:-6px}
+[data-palette="6"] .hero .collage-art.c-polaroid{width:19%;max-width:96px}
+
+/* bouquet that grows with finished items */
+.c-bouquet.mandala{width:min(72%,calc(var(--scale,322px)*.82));height:auto;overflow:visible;opacity:1}
+.edition .c-bouquet.mandala{width:min(42%,86px)}
+.c-piece .c-cut{transform-box:fill-box;transform-origin:50% 62%}
+.c-piece:not(.c-bloom) .c-cut{stroke-width:1.6}
+/* First sight of a bouquet: the posy fills in from the centre. Later changes are animated by Collage.settle(). */
+@media(prefers-reduced-motion:no-preference){body:not(.off) .c-bouquet[data-key]:not(.settled) .c-cut{animation:bloomIn .9s var(--pop,ease-out) var(--d) both}}
+@keyframes bloomIn{0%{transform:translateY(60px) scale(0) rotate(-90deg);opacity:0}55%{transform:translateY(-6px) scale(1.2) rotate(8deg);opacity:1}100%{transform:none}}
+
+/* stationery sheets and cover */
+[data-palette="6"] dialog.journal{--accent:var(--wine);--rim:#d8a0b1;border-radius:6px;background:url(/assets/grain.svg),var(--cream);box-shadow:0 18px 44px #10080c66,inset 0 0 0 4px var(--cream),inset 0 0 0 5px #e9b9c5}
+[data-palette="6"] dialog.cover{background:linear-gradient(145deg,#7b2443,#4a1229);border:0;box-shadow:inset 0 0 0 10px #5e1a34,inset 0 0 0 13px #e9b9c5}
+[data-palette="6"] .cover .c-bouquet{background:var(--cream);border-radius:8px;padding:10px}
+[data-palette="6"] #msg{background:#2b1a20;color:#fbeff2}
+
+/* vision board: paper scraps pinned with gingham tape */
+[data-palette="6"] .year-word{background:var(--kraft);border:0;transform:rotate(-1.2deg);box-shadow:0 4px 8px -3px #3b122240}
+[data-palette="6"] .year-word b{font-family:var(--script),var(--head);color:var(--wine);font-size:30px}
+[data-palette="6"] .dream{background:var(--cream);border-top:0;padding-top:18px;filter:drop-shadow(0 4px 5px #3b122230);box-shadow:none}
+[data-palette="6"] .dream:nth-child(3n+1){background:var(--blush)}
+[data-palette="6"] .dream:nth-child(3n+2){background:#f3e4cc}
+[data-palette="6"] .dream:before{content:"";position:absolute;top:-9px;left:50%;width:58px;height:18px;margin-left:-29px;background:var(--gingham);opacity:.9;transform:rotate(calc(var(--tilt) * -2))}
+[data-palette="6"] .dream:after{content:"";position:absolute;top:9px;inset-inline-start:10px;width:9px;height:9px;border-radius:50%;background:var(--c)}
+[data-palette="6"] .dream .label small{padding-inline-start:14px}
+[data-palette="6"] .dream .stamp{font-family:var(--script);color:var(--check);border-color:var(--check)}
+[data-palette="6"] .area{background:var(--cream);border:0;border-radius:0;box-shadow:inset 4px 0 0 var(--c),0 2px 3px #3b122218}
+/* bookshelf: wooden plank and patterned spines */
+[data-palette="6"] .shelf{border-bottom:0;background:linear-gradient(transparent calc(100% - 14px),#8b5a3c calc(100% - 14px),#6e4630);box-shadow:0 6px 8px -4px #3b122255}
+[data-palette="6"] .spine:nth-child(4n+1){background:linear-gradient(90deg,#0002,transparent 22%,#fff3 50%,transparent 78%,#0002),repeating-linear-gradient(0deg,#fff2 0 4px,transparent 4px 12px),var(--c)}
+[data-palette="6"] .spine:nth-child(4n+3){background:linear-gradient(90deg,#0002,transparent 22%,#fff3 50%,transparent 78%,#0002),linear-gradient(90deg,#fff3 50%,#0000 0) 0 0/8px 8px,linear-gradient(#fff3 50%,#0000 0) 0 0/8px 8px,var(--c)}
+[data-palette="6"] .reading-card{background:var(--cream);border:0;box-shadow:inset 5px 0 0 var(--c),0 4px 8px -4px #3b122230;transform:rotate(-.4deg)}
+/* Sunday letter: blush envelope, wine wax */
+[data-palette="6"] .envelope{--env:#e7b6c2;--env-dark:#c98b9d}
+[data-palette="6"] .env-flap{background:#efc6d0}
+[data-palette="6"] .letter-sheet{background:repeating-linear-gradient(transparent 0 31px,#e3c3cb 31px 32px) 0 14px,url(/assets/grain.svg),var(--cream)}
+[data-palette="6"] .letter-desk h3{font-family:var(--script),var(--head);color:var(--wine)}
+
+@media(max-width:820px){
+ [data-palette="6"] .ledger{padding-inline:10px}
+ .chip{font-size:.74em}
+}

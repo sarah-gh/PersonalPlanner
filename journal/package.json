@@ -1,0 +1,16 @@
+﻿{
+  "name": "personal-planner-journal",
+  "productName": "Personal Planner Journal",
+  "version": "2.0.0-dev",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/storage.test.cjs"
+  },
+  "dependencies": {
+    "qrcode-terminal": "0.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

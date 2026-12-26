@@ -1,0 +1,17 @@
+node_modules/
+planner-data.json*
+*.sqlite*
+*.partial
+
+desktop/assets/fonts/digi*.ttf
+
+mobile/tooling/
+mobile/www/
+mobile/*.jks
+mobile/*.secret
+
+# Build outputs over GitHub's 100 MB file limit (publish them as GitHub Releases instead)
+releases/**/*.zip
+releases/**/*.deb
+desktop/linux/electron-x64.zip
+journal/assets/fonts/digi*.ttf
