@@ -13,7 +13,7 @@ app.whenReady().then(()=>{
  const wc=w.webContents,js=s=>wc.executeJavaScript(s)
  const wait=async expr=>{for(let i=0;i<50;i++){if(await js(expr))return;await sleep(80)}throw Error(expr)}
  const capture=async name=>{
-  await js("document.getAnimations().forEach(a=>a.finish());true")
+  await js("document.getAnimations().forEach(a=>a.effect?.getComputedTiming().endTime!==Infinity&&a.finish());true")
   await sleep(150)
   await wc.capturePage(undefined,{stayHidden:true,stayAwake:true});await sleep(240)
   const image=await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})

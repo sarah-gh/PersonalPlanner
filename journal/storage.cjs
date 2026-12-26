@@ -29,6 +29,7 @@ function validate(d){
  for(const h of Object.values(d.habits)){check(typeof h.title==='string');date(h.start)}
  for(const h of Object.values(d.habitHistory))check(record(h))
  if(d.preferences.notebook!==undefined)check(record(d.preferences.notebook))
+ if(d.preferences.decor!==undefined)check(record(d.preferences.decor)&&Object.values(d.preferences.decor).every(Array.isArray))
  for(const k of ['vision','visionWords','books','letters'])if(d.preferences[k]!==undefined)check(record(d.preferences[k])&&Object.values(d.preferences[k]).every(v=>k==='visionWords'?typeof v==='string':record(v)))
  for(const l of Object.values(d.preferences.letters||{})){date(l.date);date(l.openOn);check(typeof l.body==='string')}
  if(d.career.marked!==undefined)check(record(d.career.marked))

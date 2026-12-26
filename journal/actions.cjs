@@ -257,6 +257,25 @@ function apply(d,op,args,validate,uidFactory=uid,timestamp){
   else throw Error('Invalid letter action')
   break
  }
+ // Scrapbook stickers placed on one week ('w-<monday>') or one day ('d-<day>').
+ case 'decor':{
+  if(!/^[wd]-\d{4}-\d\d-\d\d$/.test(a))throw Error('Invalid page')
+  date(a.slice(2))
+  const list=JSON.parse(text(b,30000))
+  if(!Array.isArray(list)||list.length>60)throw Error('Invalid decoration')
+  const num=(v,lo,hi)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<lo||v>hi)throw Error('Invalid decoration');return Math.round(v*100)/100}
+  const clean=list.map(s=>{
+   if(!s||typeof s!=='object'||typeof s.k!=='string'||!/^[a-z]{1,2}-[a-z0-9]{1,20}$/.test(s.k)||!['R','L'].includes(s.side))throw Error('Invalid decoration')
+   const o={k:s.k,side:s.side,x:num(s.x,-10,110),y:num(s.y,-10,110),w:num(s.w,3,95),r:num(s.r??0,-360,360)}
+   if(s.f)o.f=1
+   if(s.v!==undefined){if(!Number.isInteger(s.v)||s.v<0||s.v>9)throw Error('Invalid decoration');if(s.v)o.v=s.v}
+   if(s.t!==undefined&&s.t!=='')o.t=text(s.t,80)
+   return o
+  })
+  const book=d.preferences.decor??={}
+  if(clean.length)book[a]=clean;else delete book[a]
+  break
+ }
  case 'milestone':
   if(!/^\d+$/.test(a)||!d.career.roadmap.split('\n').filter(x=>x.startsWith('- ['))[Number(a)]||!['yes','no'].includes(b))throw Error('Invalid step')
   ;(d.career.marked??={})[a]=b==='yes';break

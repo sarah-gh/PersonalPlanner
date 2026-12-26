@@ -80,6 +80,10 @@ function sampleState(){
  const sunday=shift(monday,6)
  act('letter',['add','',shift(sunday,-14),'Hello, me.\nThese two weeks were busy, but they are behind you now.',shift(sunday,-7)])
  act('letter',['add','',shift(sunday,-7),'Remember to take it one calm step at a time.',shift(sunday,21)])
+ // A ready-made scrapbook on this week, so visitors see the Decorate game straight away.
+ act('decor',['w-'+monday,JSON.stringify([
+  {k:'t-gingham',side:'L',x:30,y:44,w:28,r:-14},{k:'f-tulip',side:'L',x:88,y:34,w:12,r:8},{k:'o-butterfly',side:'L',x:12,y:30,w:11,r:-12,v:2},
+  {k:'w-chip',side:'L',x:80,y:62,w:20,r:-5,v:1,t:'good week'}])])
  const state=JSON.parse(JSON.stringify(store.data))
  for(const day of state.schedule.week)for(const t of day)if(sampleCats[t.title]!==undefined)t.cat=sampleCats[t.title];else t.cat=3
  state.schedule.start=shift(monday,-364);state.schedule.end=shift(monday,364)

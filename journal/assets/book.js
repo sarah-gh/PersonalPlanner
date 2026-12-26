@@ -107,7 +107,7 @@ function paper(){
  set('speed',({off:0,subtle:.19,enhanced:.62}[pref.motion]??.37)+'s')
  set('decor',pref.mode==='minimal'?0:pref.mode==='full'?1:.9)
  set('intensity',pref.mode==='minimal'?0:.21)
- document.body.dataset.density=pref.mode||'balanced';document.body.dataset.palette=theme;document.body.className=pref.motion==='off'?'off':''
+ document.body.dataset.density=pref.mode||'balanced';document.body.dataset.palette=theme;document.body.classList.toggle('off',pref.motion==='off');document.body.dataset.motion=pref.motion||'normal'
  document.body.style.backgroundColor=theme===6?'#1e1417':theme===5?'#181b2c':'color-mix(in srgb,var(--sand) 68%,#f5f7ff)'
  document.documentElement.lang=isEnglish()?'en':'fa'
  cats=categoryKeys.map(tr)
@@ -151,7 +151,7 @@ function collageProgress(list,paints,preview){
  return Collage.bouquet(items,{key:preview?'':page+':'+start+':'+(bouquetCount++),tag:preview?'':pct,crop:true,cls:'mandala'+(preview?' preview':''),label:tr('کلاژ گل‌ها')+' · '+pct})
 }// Keep the live spread synchronously available to keyboard and form handlers.
 // Temporary paper faces live in a shadow tree so duplicated IDs never enter the app.
-let turning,faceSheet
+let turning,faceSheet,willTurn=false
 function stopTurn(){
  turning?.remove()
  turning=null
@@ -208,7 +208,8 @@ function go(s,p=page){
  const flip=changed&&!(page===2&&p===2)&&document.querySelector('link[rel=stylesheet]')?.sheet&&pref.motion!=='off'&&matchMedia('(min-width:821px) and (prefers-reduced-motion:no-preference)').matches
  const [from,to]=(p===page?s>selected:rank(p)>rank(page))?[L,R]:[R,L]
  const front=flip&&from.cloneNode(true),under=flip&&to.cloneNode(true)
- selected=s;page=p;render()
+ selected=s;page=p;willTurn=!!flip
+ try{render()}finally{willTurn=false}
  $('tabs').children[rank(page)]?.scrollIntoView({block:'nearest',inline:'nearest'})
  if(flip){
   try{flipSpread(from,to,front,under)}catch(error){stopTurn();console.warn('Page turn unavailable',error)}
@@ -515,6 +516,7 @@ function showCover(){
 }
 function render(){
  stopTurn()
+ if(typeof Motion==='object')Motion.before()
  const posies=typeof Collage==='object'?Collage.capture():null
  bouquetCount=0
  const focus=document.activeElement
@@ -530,9 +532,12 @@ function render(){
   if(list.length)R.innerHTML+='<details><summary>'+tr('انتقال و تعلیق این هفته')+'</summary>'+list.map(m=>'<p>'+esc(m.title)+' · '+fmt(m.from)+' · '+(m.op==='pause'?tr('معلق تا')+' ':tr('انتقال به')+' ')+fmt(m.to)+'</p>').join('')+'</details>'
  }
  decorateSpread()
+ if(typeof Motion==='object')Motion.scrap()
+ if(typeof Decor==='object')Decor.mount()
  if(posies)Collage.settle(posies)
  if(page===8)document.querySelectorAll('.stickers button').forEach((b,i)=>b.setAttribute('aria-label',tr('برچسب')+' '+fa(i+1)))
  interactions()
+ if(typeof Motion==='object')Motion.after()
 
  if(k&&!modal.open)document.querySelector('.task[data-id="'+CSS.escape(k)+'"] .tick')?.focus({preventScroll:true})
 }

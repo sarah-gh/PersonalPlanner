@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Personal Planner</title><link rel="stylesheet" href="/assets/book.css"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/collage.css">
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Personal Planner</title><link rel="stylesheet" href="/assets/book.css"><link rel="stylesheet" href="/assets/pages.css"><link rel="stylesheet" href="/assets/collage.css"><link rel="stylesheet" href="/assets/decor.css">
 <body><header><button id=brand onclick="showCover()">دفتر من</button><span id=clock></span><small id=statusText></small><button id=mobile hidden>اتصال گوشی</button><button id=quit hidden>خروج</button></header>
 <nav id=tabs></nav><main id=book><article id=right></article><article id=left></article><div id=binding></div></main>
 <dialog id=modal></dialog><div hidden id=msg role=status></div>
@@ -83,4 +83,4 @@ async function mobile(){
 $('mobile').onclick=mobile
 $('quit').onclick=async()=>{if(await ask(tr('برنامه و اتصال گوشی بسته شوند')+tr('؟'))){await api('exit',{});document.body.textContent=tr('برنامه بسته شد')+'.';window.close()}}
 
-</script><script src="/assets/locale.js"></script><script src="/assets/journal.js"></script><script src="/assets/plants.js"></script><script src="/assets/home.js"></script><script src="/assets/timeline.js"></script><script src="/assets/collage.js"></script><script src="/assets/book.js"></script><script src="/assets/pages.js"></script></body></html>
+</script><script src="/assets/locale.js"></script><script src="/assets/journal.js"></script><script src="/assets/plants.js"></script><script src="/assets/home.js"></script><script src="/assets/timeline.js"></script><script src="/assets/collage.js"></script><script src="/assets/stickers.js"></script><script src="/assets/decor.js"></script><script src="/assets/motion.js"></script><script src="/assets/book.js"></script><script src="/assets/pages.js"></script></body></html>

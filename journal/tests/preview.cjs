@@ -34,7 +34,7 @@ app.whenReady().then(()=>{
  else await js("db.style.palette='"+(i===8?1:i)+"';go('2026-12-21',"+(i===8?8:0)+")")
  await js('document.fonts.ready.then(()=>true)')
  await new Promise(r=>setTimeout(r,680))
- await js('document.getAnimations().forEach(a=>a.finish());true')
+ await js('document.getAnimations().forEach(a=>a.effect?.getComputedTiming().endTime!==Infinity&&a.finish());true')
  if(art&&width===375&&i===9)await js("document.querySelector('#left').scrollIntoView();true")
  if(reports&&i===1&&width===375)await js("document.querySelector('.checkin').scrollIntoView({block:'center'});true")
  if(edges)await js('window.scrollTo(0,document.body.scrollHeight);true')

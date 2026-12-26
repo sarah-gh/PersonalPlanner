@@ -29,7 +29,7 @@ app.whenReady().then(async()=>{
     for(let p=0;p<13;p++){
      await js('stopTurn();go(selected,'+p+');window.scrollTo(0,0);true')
      await js('document.fonts.ready.then(()=>true)');await wait(900)
-     await js('document.getAnimations().forEach(a=>a.finish());stopTurn();true');await wait(150)
+     await js('document.getAnimations().forEach(a=>a.effect?.getComputedTiming().endTime!==Infinity&&a.finish());stopTurn();true');await wait(150)
      if(width<500){const h=await js('document.documentElement.scrollHeight');w.setContentSize(width,Math.min(h,5000));await wait(300)}
      await shot(lang+'-'+width+'-'+p)
      if(width<500){w.setContentSize(width,height);await wait(200)}

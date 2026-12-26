@@ -30,12 +30,12 @@ function replica(rules,apply,validate){
    d.items[m.id]=m.item
    d.history.push({id:m.id,item:m.item,at:m.at})
   }else{
-   if(!['plant','todo','move','habit','track','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter'].includes(m.op)||!m.args.every(x=>typeof x==='string'))throw Error('unsupported')
+   if(!['plant','todo','move','habit','track','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter','decor'].includes(m.op)||!m.args.every(x=>typeof x==='string'))throw Error('unsupported')
    apply(d,m.op,m.args,validate,()=>m.uid,m.at)
   }
  }
  function view(d){
-  return {...d.schedule,roomId:d.preferences.roomId,lists:d.preferences.lists||{},style:d.preferences.notebook||{},roadmap:d.career.roadmap,marked:d.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?d.preferences:d[k]).entries||[]])),habits:d.habits,habitHistory:d.habitHistory,theme:d.preferences.theme,vision:d.preferences.vision||{},visionWords:d.preferences.visionWords||{},books:d.preferences.books||{},letters:d.preferences.letters||{},items:d.items,rev:d.rev,pc:false,moves:(d.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:d.items[m.args[0]]?.title||'فعالیت تکراری'}))}
+  return {...d.schedule,roomId:d.preferences.roomId,lists:d.preferences.lists||{},style:d.preferences.notebook||{},roadmap:d.career.roadmap,marked:d.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?d.preferences:d[k]).entries||[]])),habits:d.habits,habitHistory:d.habitHistory,theme:d.preferences.theme,vision:d.preferences.vision||{},visionWords:d.preferences.visionWords||{},books:d.preferences.books||{},letters:d.preferences.letters||{},decor:d.preferences.decor||{},items:d.items,rev:d.rev,pc:false,moves:(d.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:d.items[m.args[0]]?.title||'فعالیت تکراری'}))}
  }
  return {before,run,view}
 }

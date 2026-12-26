@@ -61,7 +61,7 @@ function handler(req,res){
   }
   return send({...info,qr,addresses:addresses()})
  }
- if(req.method==='GET'&&req.url==='/state')return send({...db.schedule,roomId:db.preferences.roomId,lists:db.preferences.lists||{},moves:(db.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:db.items[m.args[0]]?.title||'فعالیت تکراری'})),style:db.preferences.notebook||{},roadmap:db.career.roadmap,marked:db.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?db.preferences:db[k]).entries||[]])),habits:db.habits,habitHistory:db.habitHistory,theme:db.preferences.theme,vision:db.preferences.vision||{},visionWords:db.preferences.visionWords||{},books:db.preferences.books||{},letters:db.preferences.letters||{},pc,addresses:pc?addresses():[],links:pc?links:[],items:db.items,rev:db.rev})
+ if(req.method==='GET'&&req.url==='/state')return send({...db.schedule,roomId:db.preferences.roomId,lists:db.preferences.lists||{},moves:(db.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:db.items[m.args[0]]?.title||'فعالیت تکراری'})),style:db.preferences.notebook||{},roadmap:db.career.roadmap,marked:db.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?db.preferences:db[k]).entries||[]])),habits:db.habits,habitHistory:db.habitHistory,theme:db.preferences.theme,vision:db.preferences.vision||{},visionWords:db.preferences.visionWords||{},books:db.preferences.books||{},letters:db.preferences.letters||{},decor:db.preferences.decor||{},pc,addresses:pc?addresses():[],links:pc?links:[],items:db.items,rev:db.rev})
  if(req.method!=='POST')return send({},404)
  let raw=''
  req.setEncoding('utf8').on('data',s=>{raw+=s;if(raw.length>16000)req.destroy()}).on('end',()=>{
@@ -73,7 +73,7 @@ function handler(req,res){
  if(pc&&req.url==='/exit'){share();send({});return setTimeout(quit,150)}
  if(!pc&&req.headers['x-planner']!==token)return send({},403)
  if(rev!==store.data.rev)return send({},409)
- if(req.url==='/action'&&(['plant','todo','move','habit','track','theme','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter'].includes(op))&&Array.isArray(args)&&args.every(x=>typeof x==='string')){
+ if(req.url==='/action'&&(['plant','todo','move','habit','track','theme','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter','decor'].includes(op))&&Array.isArray(args)&&args.every(x=>typeof x==='string')){
   store.action(op,args,rev);return send({})
  }
  if(req.url!=='/save')return send({},404)
