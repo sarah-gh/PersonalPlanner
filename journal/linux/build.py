@@ -1,11 +1,16 @@
 """Build a Debian package from the pinned Electron Linux x64 release (no Linux build host needed)."""
 from pathlib import Path
 from io import BytesIO
-import hashlib, json, tarfile, time, zipfile, shutil, tempfile, re
+import os, hashlib, json, tarfile, time, zipfile, shutil, tempfile, re
 
 here = Path(__file__).resolve().parent
 desktop = here.parent
 version = json.loads((desktop/'package.json').read_text())['version']
+include_digi = os.environ.get('PLANNER_INCLUDE_DIGI') == '1'
+if include_digi:
+    for font in ('digipaeez.ttf', 'diginegare.ttf', 'digiravi.ttf'):
+        if not (desktop/'assets'/'fonts'/font).is_file():
+            raise FileNotFoundError(font)
 runtime = desktop/'node_modules/electron'
 electron = json.loads((runtime/'package.json').read_text())['version']
 # The pinned Electron archive is shared with the main app (checked by hash below).
@@ -57,14 +62,14 @@ def build_data(t):
         add(t,app+f,(desktop/f).read_bytes())
     for root in ('assets','node_modules/qrcode-terminal'):
         for f in sorted((desktop/root).rglob('*')):
-            if not f.is_file() or f.name.startswith('digi') or f.name.startswith('.'):
+            if not f.is_file() or (not include_digi and f.name.startswith('digi')) or f.name.startswith('.'):
                 continue
             rel=f.relative_to(desktop).as_posix()
             data=f.read_bytes()
-            if rel=='assets/book.js':
+            if not include_digi and rel=='assets/book.js':
                 text=data.decode().replace(",'digipaeez','diginegare','digiravi'",",'ganj','arefruqaa','ganj'")
                 data=re.sub(r",8:tr\('دیجی[^}]+","",text).encode()
-            if rel=='assets/book.css':
+            if not include_digi and rel=='assets/book.css':
                 data=re.sub(rb'^@font-face\{font-family:digi.*$',b'',data,flags=re.M)
             add(t,app+rel,data)
     for f in ('AGENTS.md','planning/blank','planning/weekly-plan.md','planning/language-learning.md','planning/progress.md','planning/career-roadmap.md','planning/weekly-reviews/.keep'):

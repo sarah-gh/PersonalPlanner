@@ -1,6 +1,6 @@
 # Builds a shareable Windows zip of Planner Journal.
 # The zip holds only code and a blank notebook: no planning files, no AGENTS.md text,
-# no database, and none of the personal-licence Digi fonts.
+# no database. Set PLANNER_INCLUDE_DIGI=1 to include the locally supplied Digi fonts.
 $ErrorActionPreference='Stop'
 $journal=(Resolve-Path "$PSScriptRoot\..").Path
 $version=(Get-Content "$journal\package.json" -Raw | ConvertFrom-Json).version
@@ -16,6 +16,11 @@ $app="$stage\resources\app"
 New-Item -ItemType Directory -Force $app | Out-Null
 foreach($f in 'package.json','storage.cjs','house.cjs','wifi.cjs','replica.js','schedule.js','actions.cjs','planner.cjs','desktop.cjs','planner.html'){Copy-Item "$journal\$f" $app}
 Copy-Item "$journal\assets" $app -Recurse
+if($env:PLANNER_INCLUDE_DIGI -eq '1'){
+ foreach($font in 'digipaeez.ttf','diginegare.ttf','digiravi.ttf'){
+  if(!(Test-Path -LiteralPath "$app\assets\fonts\$font" -PathType Leaf)){throw "Missing font: $font"}
+ }
+}else{
 Get-ChildItem "$app\assets\fonts" -Filter 'digi*' | Remove-Item
 $utf8=New-Object Text.UTF8Encoding $false
 $book=[IO.File]::ReadAllText("$app\assets\book.js").Replace(",'digipaeez','diginegare','digiravi'",",'ganj','arefruqaa','ganj'")
@@ -23,6 +28,7 @@ $book=[regex]::Replace($book,",8:tr\('\u062F\u06CC\u062C\u06CC[^}]+",'')
 [IO.File]::WriteAllText("$app\assets\book.js",$book,$utf8)
 $css=[regex]::Replace([IO.File]::ReadAllText("$app\assets\book.css"),'(?m)^@font-face\{font-family:digi.*$','')
 [IO.File]::WriteAllText("$app\assets\book.css",$css,$utf8)
+}
 New-Item -ItemType Directory -Force "$app\node_modules" | Out-Null
 Copy-Item "$journal\node_modules\qrcode-terminal" "$app\node_modules" -Recurse
 
