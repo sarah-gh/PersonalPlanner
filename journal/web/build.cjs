@@ -10,40 +10,43 @@ const pkg=JSON.parse(read('package.json'))
 const releases='https://github.com/sarah-gh/PersonalPlanner/releases'
 
 // ---------- sample notebook ----------
-const plan=`# برنامهٔ نمونه
+// The demo opens in English, so the sample notebook is written in English too.
+const plan=`# Sample plan
 
-| ساعت | دوشنبه | سه‌شنبه | چهارشنبه | پنجشنبه | جمعه | شنبه | یکشنبه |
+| Time | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
 |---|---|---|---|---|---|---|---|
-| 10:00–11:00 | پیاده‌روی صبح | — | Shadowing انگلیسی | — | نظافت آشپزخانه | — | — |
-| 11:00–12:00 | واژگان انگلیسی | مرور کانجی ژاپنی | — | درس ژاپنی | — | بازار محلی | — |
-| 12:00–13:00 | — | — | — | — | تماس با خانواده | — | برانچ با دوستان |
-| 14:00–16:00 | پروژهٔ شغلی: نمونه‌کار | کار شغلی: رزومه | — | شغلی: تمرین مصاحبه | — | — | — |
-| 15:00–16:00 | — | — | کتاب‌خوانی | — | — | دیدار با دوستان | — |
-| 16:00–17:00 | — | — | — | — | پادکست انگلیسی | — | — |
-| 18:00–19:00 | آشپزی شام | خرید هفتگی | — | یوگا | — | — | برنامه‌ریزی هفتهٔ بعد |
-| 20:00–21:00 | — | — | مدیتیشن | — | — | — | — |
+| 10:00–11:00 | Morning walk | — | English shadowing | — | Kitchen clean-up | — | — |
+| 11:00–12:00 | English vocabulary | Japanese kanji review | — | Japanese lesson | — | Farmers market | — |
+| 12:00–13:00 | — | — | — | — | Call family | — | Brunch with friends |
+| 14:00–16:00 | Portfolio project | Update résumé | — | Interview practice | — | — | — |
+| 15:00–16:00 | — | — | Reading hour | — | — | Meet friends | — |
+| 16:00–17:00 | — | — | — | — | English podcast | — | — |
+| 18:00–19:00 | Cook dinner | Weekly groceries | — | Yoga | — | — | Plan next week |
+| 20:00–21:00 | — | — | Meditation | — | — | — | — |
 
 ## تعهدات معلق
 `
-const roadmap=`# مسیر شغلی نمونه
+// Category of each sample title: 0 English, 1 Japanese, 2 career, 3 personal.
+const sampleCats={'English shadowing':0,'English vocabulary':0,'English podcast':0,'Japanese kanji review':1,'Japanese lesson':1,'Portfolio project':2,'Update résumé':2,'Interview practice':2}
+const roadmap=`# Sample career path
 
-## پیشینه و هدف
-یک برنامهٔ نمونه برای پیدا کردن نقش تازه در طراحی محصول.
+## Background and goal
+A sample plan for moving into a product design role.
 
-## مرحلهٔ ۱ — شناخت مسیر
-- [x] فهرست کردن مهارت‌های فعلی
-- [x] پیدا کردن ۱۰ آگهی شغلی نمونه
-- [ ] مقایسهٔ مهارت‌ها با آگهی‌ها
+## Step 1 — Explore the path
+- [x] List current skills
+- [x] Collect ten sample job posts
+- [ ] Compare skills with the posts
 
-## مرحلهٔ ۲ — نمونه‌کار
-- [ ] انتخاب سه پروژهٔ شاخص
-- [ ] نوشتن داستان هر پروژه
-- [ ] ساخت صفحهٔ نمونه‌کار
+## Step 2 — Portfolio
+- [ ] Pick three key projects
+- [ ] Write the story of each project
+- [ ] Build the portfolio page
 
-## مرحلهٔ ۳ — درخواست و مصاحبه
-- [ ] به‌روز کردن رزومه
-- [ ] تمرین سه مصاحبهٔ آزمایشی
-- [ ] ارسال پنج درخواست
+## Step 3 — Apply and interview
+- [ ] Update the résumé
+- [ ] Do three mock interviews
+- [ ] Send five applications
 `
 function sampleState(){
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'journal-demo-')),src=path.join(tmp,'src')
@@ -56,28 +59,29 @@ function sampleState(){
  const today=new Date(Date.now()+32400000).toISOString().slice(0,10),monday=shift(today,-idx(today)),last=shift(monday,-7)
  // The seeded week only covers a fixed range; let it run a year either side of now.
  const d=store.data
- for(const [k,v] of [['palette','6'],['cover','auto'],['pattern','auto'],['title','دفتر نمونه']])act('style',[k,v])
+ for(const [k,v] of [['palette','6'],['cover','auto'],['pattern','auto'],['language','en'],['title','My sample notebook']])act('style',[k,v])
  // Tick most of last week and the start of this one, so the bouquets have open flowers.
  const wide=()=>({...store.data,schedule:{...store.data.schedule,start:shift(monday,-364),end:shift(monday,364)}})
- const done=(day,keep)=>tasks(wide(),day).forEach((t,i)=>{if(keep(i))store.save(t.id,{title:t.title,time:t.time,cat:t.cat,done:true},store.data.rev)})
+ const done=(day,keep)=>tasks(wide(),day).forEach((t,i)=>{if(keep(i))store.save(t.id,{title:t.title,time:t.time,cat:sampleCats[t.title]??3,done:true},store.data.rev)})
  for(let i=0;i<7;i++)done(shift(last,i),n=>n%3!==2)
  done(monday,()=>true);done(shift(monday,1),n=>n===0)
- act('habit',['آب کافی',shift(last,-7)]);act('habit',['کشش صبحگاهی',shift(last,-7)]);act('habit',['ده دقیقه کتاب',last])
+ act('habit',['Drink enough water',shift(last,-7)]);act('habit',['Morning stretch',shift(last,-7)]);act('habit',['Ten minutes of reading',last])
  const habits=Object.keys(store.data.habits)
  for(let i=0;i<9;i++)habits.forEach((h,j)=>{if((i+j)%3)act('track',[h,shift(last,i),'yes'])})
- act('weeklyGoal',['add',monday,'','','دو بار پیاده‌روی و یک فصل کتاب'])
- act('personal',[shift(monday,1),'امروز آرام‌تر کار کردم و زودتر خوابیدم.','section','فکرهای امروز'])
- act('language',[monday,'ده واژهٔ تازه دربارهٔ سفر','section','واژگان انگلیسی'])
- act('reviews',[shift(last,6),'هفتهٔ خوبی بود؛ برنامه را سبک‌تر نگه داشتم.','section','دستاوردها'])
+ act('weeklyGoal',['add',monday,'','','Two walks and one book chapter'])
+ act('personal',[shift(monday,1),'Worked at a calmer pace today and went to bed early.','section','فکرهای امروز'])
+ act('language',[monday,'Ten new words about travel','section','واژگان انگلیسی'])
+ act('reviews',[shift(last,6),'A good week: I kept the plan light.','section','دستاوردها'])
  const year=today.slice(0,4)
- for(const [t,a,n] of [['دویدن ۵ کیلومتر','0','برای حال خوب صبح‌ها'],['نمونه‌کار تازه','1',''],['گفت‌وگوی روان انگلیسی','2',''],['باغچهٔ کوچک روی بالکن','3',''],['سفر به کیوتو','4','پاییز، فصل برگ‌های قرمز'],['هر ماه یک روز بی‌گوشی','5','']])act('vision',['add','',t,a,n,year])
- act('vision',['word',year,'آرامش','','',''])
+ for(const [t,a,n] of [['Run 5 km','0','For calm mornings'],['A fresh portfolio','1',''],['Fluent English conversations','2',''],['A small balcony garden','3',''],['Trip to Kyoto','4','In autumn, for the red leaves'],['One phone-free day a month','5','']])act('vision',['add','',t,a,n,year])
+ act('vision',['word',year,'Calm','','',''])
  act('vision',['done',Object.keys(store.data.preferences.vision)[0],'','','',''])
- for(const b of [['کتابی دربارهٔ عادت‌ها','—','done','280','280','5'],['شازده کوچولو','اگزوپری','done','110','110','4'],['رمانی برای سفر','—','reading','320','140','0'],['Clean Code','Robert C. Martin','reading','460','90','0'],['Norwegian Wood','Haruki Murakami','want','400','0','0']])act('book',['add','',...b,''])
+ for(const b of [['A book about habits','—','done','280','280','5'],['The Little Prince','Antoine de Saint-Exupéry','done','110','110','4'],['A novel for the trip','—','reading','320','140','0'],['Clean Code','Robert C. Martin','reading','460','90','0'],['Norwegian Wood','Haruki Murakami','want','400','0','0']])act('book',['add','',...b,''])
  const sunday=shift(monday,6)
- act('letter',['add','',shift(sunday,-14),'سلام به خودم.\nاین دو هفته شلوغ بود، ولی گذشت.',shift(sunday,-7)])
- act('letter',['add','',shift(sunday,-7),'یادت باشد آرام قدم برداری.',shift(sunday,21)])
+ act('letter',['add','',shift(sunday,-14),'Hello, me.\nThese two weeks were busy, but they are behind you now.',shift(sunday,-7)])
+ act('letter',['add','',shift(sunday,-7),'Remember to take it one calm step at a time.',shift(sunday,21)])
  const state=JSON.parse(JSON.stringify(store.data))
+ for(const day of state.schedule.week)for(const t of day)if(sampleCats[t.title]!==undefined)t.cat=sampleCats[t.title];else t.cat=3
  state.schedule.start=shift(monday,-364);state.schedule.end=shift(monday,364)
  delete state.documents;state.preferences.instructions='';state.preferences.activityLog=[]
  state.suspended={}
