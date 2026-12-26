@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Planner Journal · demo</title><meta name="description" content="Planner Journal, a collage-style planner notebook. Online demo with sample data."><link rel="icon" href="assets/diary.png"><style>#demoGet{color:inherit;font-size:14px;text-underline-offset:3px;margin-inline-start:auto}#demoGet,#demoReset{white-space:nowrap}</style><link rel="stylesheet" href="assets/book.css"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/collage.css">
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Planner Journal · demo</title><meta name="description" content="Planner Journal, a collage-style planner notebook. Online demo with sample data."><link rel="icon" href="assets/diary.png"><style>#demoGet{color:inherit;font-size:14px;text-underline-offset:3px;margin-inline-start:auto}#demoGet,#demoReset{white-space:nowrap}</style><link rel="stylesheet" href="assets/book.css"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/collage.css"><link rel="stylesheet" href="assets/decor.css">
 <body><header><button id=brand onclick="showCover()">دفتر من</button><span id=clock></span><small id=statusText></small><button id=mobile hidden>اتصال گوشی</button><button id=quit hidden>خروج</button><a id=demoGet href="https://github.com/sarah-gh/PersonalPlanner/releases"></a><button id=demoReset onclick="resetDemo()"></button></header>
 <nav id=tabs></nav><main id=book><article id=right></article><article id=left></article><div id=binding></div></main>
 <dialog id=modal></dialog><div hidden id=msg role=status></div>
@@ -306,6 +306,25 @@ function apply(d,op,args,validate,uidFactory=uid,timestamp){
   else throw Error('Invalid letter action')
   break
  }
+ // Scrapbook stickers placed on one week ('w-<monday>') or one day ('d-<day>').
+ case 'decor':{
+  if(!/^[wd]-\d{4}-\d\d-\d\d$/.test(a))throw Error('Invalid page')
+  date(a.slice(2))
+  const list=JSON.parse(text(b,30000))
+  if(!Array.isArray(list)||list.length>60)throw Error('Invalid decoration')
+  const num=(v,lo,hi)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<lo||v>hi)throw Error('Invalid decoration');return Math.round(v*100)/100}
+  const clean=list.map(s=>{
+   if(!s||typeof s!=='object'||typeof s.k!=='string'||!/^[a-z]{1,2}-[a-z0-9]{1,20}$/.test(s.k)||!['R','L'].includes(s.side))throw Error('Invalid decoration')
+   const o={k:s.k,side:s.side,x:num(s.x,-10,110),y:num(s.y,-10,110),w:num(s.w,3,95),r:num(s.r??0,-360,360)}
+   if(s.f)o.f=1
+   if(s.v!==undefined){if(!Number.isInteger(s.v)||s.v<0||s.v>9)throw Error('Invalid decoration');if(s.v)o.v=s.v}
+   if(s.t!==undefined&&s.t!=='')o.t=text(s.t,80)
+   return o
+  })
+  const book=d.preferences.decor??={}
+  if(clean.length)book[a]=clean;else delete book[a]
+  break
+ }
  case 'milestone':
   if(!/^\d+$/.test(a)||!d.career.roadmap.split('\n').filter(x=>x.startsWith('- ['))[Number(a)]||!['yes','no'].includes(b))throw Error('Invalid step')
   ;(d.career.marked??={})[a]=b==='yes';break
@@ -350,6 +369,7 @@ function validate(d){
  for(const h of Object.values(d.habits)){check(typeof h.title==='string');date(h.start)}
  for(const h of Object.values(d.habitHistory))check(record(h))
  if(d.preferences.notebook!==undefined)check(record(d.preferences.notebook))
+ if(d.preferences.decor!==undefined)check(record(d.preferences.decor)&&Object.values(d.preferences.decor).every(Array.isArray))
  for(const k of ['vision','visionWords','books','letters'])if(d.preferences[k]!==undefined)check(record(d.preferences[k])&&Object.values(d.preferences[k]).every(v=>k==='visionWords'?typeof v==='string':record(v)))
  for(const l of Object.values(d.preferences.letters||{})){date(l.date);date(l.openOn);check(typeof l.body==='string')}
  if(d.career.marked!==undefined)check(record(d.career.marked))
@@ -397,12 +417,12 @@ function replica(rules,apply,validate){
    d.items[m.id]=m.item
    d.history.push({id:m.id,item:m.item,at:m.at})
   }else{
-   if(!['plant','todo','move','habit','track','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter'].includes(m.op)||!m.args.every(x=>typeof x==='string'))throw Error('unsupported')
+   if(!['plant','todo','move','habit','track','style','restore-preset','personal','weeklyGoal','milestone','pause','language','career','reviews','vision','book','letter','decor'].includes(m.op)||!m.args.every(x=>typeof x==='string'))throw Error('unsupported')
    apply(d,m.op,m.args,validate,()=>m.uid,m.at)
   }
  }
  function view(d){
-  return {...d.schedule,roomId:d.preferences.roomId,lists:d.preferences.lists||{},style:d.preferences.notebook||{},roadmap:d.career.roadmap,marked:d.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?d.preferences:d[k]).entries||[]])),habits:d.habits,habitHistory:d.habitHistory,theme:d.preferences.theme,vision:d.preferences.vision||{},visionWords:d.preferences.visionWords||{},books:d.preferences.books||{},letters:d.preferences.letters||{},items:d.items,rev:d.rev,pc:false,moves:(d.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:d.items[m.args[0]]?.title||'فعالیت تکراری'}))}
+  return {...d.schedule,roomId:d.preferences.roomId,lists:d.preferences.lists||{},style:d.preferences.notebook||{},roadmap:d.career.roadmap,marked:d.career.marked||{},notes:Object.fromEntries(['language','career','reviews','personal'].map(k=>[k,(k==='personal'?d.preferences:d[k]).entries||[]])),habits:d.habits,habitHistory:d.habitHistory,theme:d.preferences.theme,vision:d.preferences.vision||{},visionWords:d.preferences.visionWords||{},books:d.preferences.books||{},letters:d.preferences.letters||{},decor:d.preferences.decor||{},items:d.items,rev:d.rev,pc:false,moves:(d.preferences.activityLog||[]).filter(m=>['move','pause'].includes(m.op)).map(m=>({op:m.op,from:m.args[0].slice(0,10),to:m.args[1],title:d.items[m.args[0]]?.title||'فعالیت تکراری'}))}
  }
  return {before,run,view}
 }
@@ -479,4 +499,4 @@ async function save(item,rev){
  catch(e){toast(e.message);await sync()}finally{busy=false}
 }
 
-</script><script src="assets/locale.js"></script><script src="assets/journal.js"></script><script src="assets/plants.js"></script><script src="assets/home.js"></script><script src="assets/timeline.js"></script><script src="assets/collage.js"></script><script src="assets/book.js"></script><script src="assets/pages.js"></script></body></html>
+</script><script src="assets/locale.js"></script><script src="assets/journal.js"></script><script src="assets/plants.js"></script><script src="assets/home.js"></script><script src="assets/timeline.js"></script><script src="assets/collage.js"></script><script src="assets/stickers.js"></script><script src="assets/decor.js"></script><script src="assets/motion.js"></script><script src="assets/book.js"></script><script src="assets/pages.js"></script></body></html>

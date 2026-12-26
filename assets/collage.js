@@ -84,8 +84,8 @@ const Collage=(()=>{
    '<path d="M8 142 L120 76 L232 142" fill="none" stroke="#cf94a5" stroke-width="2"/><path d="M8 12 L120 92 L232 12Z" fill="#efc6d0" stroke="#d79eaf" stroke-width="2"/>'+
    '<g transform="translate(120 88)"><circle r="17" fill="#8e2340"/><circle r="12" fill="none" stroke="#5f1129" stroke-width="2" opacity=".6"/><path d="M-5 -2 Q0 -9 5 -2 Q0 6 -5 -2Z" fill="#b33e5e"/></g></g></svg>'
  }
- function polaroid(seed){
-  const r=rng(seed),scene=pick(r,['sea','dusk','field']),id='p'+(++uidCount)
+ function polaroid(seed,fixed){
+  const r=rng(seed),scene=fixed||pick(r,['sea','dusk','field']),id='p'+(++uidCount)
   const art={
    sea:'<rect width="80" height="80" fill="#9ec9e2"/><rect y="37" width="80" height="15" fill="#4f8fb3"/><rect y="52" width="80" height="28" fill="#e8d6b4"/><path d="M0 50 q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#fff" fill="none" stroke-width="1.5" opacity=".8"/>',
    dusk:'<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop offset="0" stop-color="#e7a3b6"/><stop offset="1" stop-color="#f4c7a8"/></linearGradient></defs><rect width="80" height="80" fill="url(#'+id+')"/><circle cx="40" cy="50" r="11" fill="#ffe3b0"/><rect y="52" width="80" height="28" fill="#8b5a74"/>',
@@ -191,5 +191,5 @@ const Collage=(()=>{
   }
  }
 
- return {esc,rng,hash,species,bouquet,art,ransom,flowerArt,envelope,capture,settle}
+ return {esc,rng,hash,species,bouquet,art,ransom,flowerArt,envelope,capture,settle,single,polaroid,butterfly}
 })()
