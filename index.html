@@ -412,7 +412,7 @@ if(typeof module!=='undefined')module.exports=replica
 // GitHub Pages demo: stands in for the desktop server. The notebook lives in this browser's
 // localStorage and starts from demo.json, moved forward so its weeks line up with today.
 const offline=replica(plannerRules,apply,validateTask)
-const demoKey='planner-journal-demo-v1'
+const demoKey='planner-journal-demo-v2'
 let localState
 const uid=()=>crypto.randomUUID?crypto.randomUUID():[4,2,2,2,6].map(n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')).join('-')
 async function demoState(){
