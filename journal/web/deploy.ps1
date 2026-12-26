@@ -15,8 +15,7 @@ Push-Location $work
 try{
  git init -q
  git remote add origin $remote
- git fetch -q origin gh-pages 2>$null
- if($LASTEXITCODE -eq 0){git checkout -q -b gh-pages FETCH_HEAD}else{git checkout -q --orphan gh-pages}
+ if(git ls-remote --heads origin gh-pages){git fetch -q origin gh-pages;git checkout -q -b gh-pages FETCH_HEAD}else{git checkout -q --orphan gh-pages}
  Get-ChildItem -Force | ? { $_.Name -ne '.git' } | Remove-Item -Recurse -Force
  Copy-Item "$journal\web\dist\*" . -Recurse -Force
  Copy-Item "$journal\web\dist\.nojekyll" . -Force
