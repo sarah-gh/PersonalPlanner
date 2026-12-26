@@ -25,3 +25,4 @@ journal/mobile/android/**/build/
 journal/mobile/*.jks
 journal/mobile/*.secret
 releases/
+journal/web/dist/

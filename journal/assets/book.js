@@ -165,7 +165,7 @@ function flipSpread(from,to,front,under){
  if(!faceSheet){
   faceSheet=new CSSStyleSheet()
   const css=Array.from(document.querySelectorAll('link[rel=stylesheet]'),l=>Array.from(l.sheet.cssRules,r=>r.cssText).join('\n')).join('\n')
-  faceSheet.replaceSync(css.replace(/url\("(?![a-z]+:|\/)/gi,'url("/assets/')+
+  faceSheet.replaceSync(css.replace(/url\((["']?)(?![a-z]+:|\/|#)/gi,'url($1/assets/')+
    'article#left,article#right{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;min-height:0;background:var(--stock),var(--paper);box-shadow:inset 0 0 1px var(--ink)}article *{animation:none!important;transition:none!important}')
  }
  root.adoptedStyleSheets=[faceSheet]
